@@ -16,11 +16,12 @@ NuGet restore uses NuGet.org and, only for the isolated consumer check, the gene
 dotnet test tests/Klaviyo.Maui.Core.Tests
 python3 -m unittest discover -s eng/tests
 python3 eng/verify-coverage.py
+bash eng/test-swift-payload.sh
 bash eng/verify-package.sh ios
 bash eng/verify-package.sh android
 ```
 
-The platform script packs the native binding, Core and MAUI packages into a **fresh local feed** and builds a copy of the consumer **outside the checkout** from only NuGet packages. Do not combine the single-platform `Klaviyo.Maui` packages produced by these verification runs for distribution; they share a package ID/version. For packaging both target frameworks together on macOS, omit `KlaviyoTargetFramework` and pack `src/Klaviyo.Maui` once, with both binding packages and Core in the same output feed.
+The platform script packs the native binding, Core and MAUI packages into a **fresh local feed** and builds a copy of the consumer **outside the checkout** from only NuGet packages. Do not distribute or combine the single-platform facades these checks produce. Use the [release dry run](nuget-publishing.md) to build and verify the multi-target release facade and its exact-version dependencies.
 
 Install the printed Release app on a disposable device/simulator and check cold start, initialization, identify and event. The UI confirms the managed/native call returned, not that the event was queued or delivered. Verify native enqueue and server delivery separately with an authorized Klaviyo test account. Do not store test IDs, profile data, or credentials in code or build logs. iOS device builds additionally need provisioning; the default script builds for a simulator.
 
@@ -28,7 +29,7 @@ Install the printed Release app on a disposable device/simulator and check cold 
 
 1. Compare the new tagged SDK source, release notes, setup guides, manifests and dependency graph against the pinned revision. Review deployment floors, permission and lifecycle changes, and redistribution terms.
 2. iOS: change the exact package revision in the Xcode project, resolve packages, and review `Package.resolved`. Check the generated Objective-C header, XCFramework slices and embedded resources. Android: change `klaviyo` in `native/android/gradle/libs.versions.toml`; inspect `:bridge:dependencies` for compile/runtime, the JitPack POMs, and the resolved NuGet graph. Keep one provider of each shared AndroidX/Kotlin artifact.
-3. Update the wrappers and bindings, inventory baseline and verifier together. Use `implemented` for mappings without full platform evidence; use `verified` only when the evidence covers the row's full behavior. The foundation implements only a subset of some upstream symbols (e.g. custom events without properties).
+3. Update the wrappers and bindings, inventory baseline and verifier together. Use `implemented` for mappings without full platform evidence; use `verified` only when the evidence covers the row's full behavior.
 4. Re-run the local feed and Release launch/interaction checks on both platforms. `python3 eng/verify-coverage.py --require-verified` is the future parity gate; it intentionally fails while features remain incomplete.
 
 ## Rehearse .NET MAUI 11

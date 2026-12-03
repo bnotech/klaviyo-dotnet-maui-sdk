@@ -1,0 +1,96 @@
+name: Publish NuGet packages
+
+on:
+  push:
+    tags:
+      - "v[0-9]+.[0-9]+.[0-9]+-pre[0-9][0-9][0-9]"
+      - "v[0-9]+.[0-9]+.[0-9]+"
+
+permissions:
+  contents: read
+
+jobs:
+  stage:
+    if: github.ref_type == 'tag' && !github.event.deleted
+    runs-on: xcode-27
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    outputs:
+      version: ${{ steps.tag.outputs.version }}
+      artifact-id: ${{ steps.artifact.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate release tag and coverage
+        id: tag
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          version="$(python3 eng/release-packages.py version -- "$RELEASE_TAG")"
+          python3 -m unittest discover -s eng/tests
+          if [[ "$version" == *-pre* ]]; then
+            python3 eng/verify-coverage.py
+          else
+            python3 eng/verify-coverage.py --require-verified
+          fi
+          printf 'version=%s\n' "$version" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: microsoft
+          java-version: '21'
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
+      - run: xcodebuild -version && dotnet workload install maui-ios maui-android
+      - run: dotnet test tests/Klaviyo.Maui.Core.Tests -c Release
+      - run: bash eng/test-swift-payload.sh
+      - name: Pack and verify both Release consumers against the same feed
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          bash eng/pack-release.sh "$RELEASE_TAG" "$RUNNER_TEMP/klaviyo-feed"
+          bash eng/verify-package.sh ios "$RUNNER_TEMP/klaviyo-feed" "$RELEASE_TAG"
+          bash eng/verify-package.sh android "$RUNNER_TEMP/klaviyo-feed" "$RELEASE_TAG"
+      - uses: actions/upload-artifact@v4
+        id: artifact
+        with:
+          name: klaviyo-nuget-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/klaviyo-feed/*.nupkg
+          if-no-files-found: error
+
+  publish:
+    needs: stage
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.404'
+      - uses: actions/download-artifact@v4
+        with:
+          artifact-ids: ${{ needs.stage.outputs.artifact-id }}
+          path: feed
+      - name: Push companions before facade
+        env:
+          PACKAGE_VERSION: ${{ needs.stage.outputs.version }}
+          PACKAGE_OWNER: ${{ github.repository_owner }}
+          PACKAGE_ACTOR: ${{ github.actor }}
+          GH_PACKAGES_TOKEN: ${{ github.token }}
+        run: |
+          source="https://nuget.pkg.github.com/${PACKAGE_OWNER,,}/index.json"
+          config="$RUNNER_TEMP/klaviyo-publish.NuGet.Config"
+          printf '<configuration><packageSources><add key="github" value="%s" /></packageSources></configuration>\n' "$source" > "$config"
+          export NuGetPackageSourceCredentials_github="Username=$PACKAGE_ACTOR;Password=$GH_PACKAGES_TOKEN;ValidAuthenticationTypes=Basic"
+          for id in Klaviyo.Maui.Core Klaviyo.Maui.Binding.iOS Klaviyo.Maui.Binding.Android Klaviyo.Maui; do
+            bash eng/push-release-package.sh "feed/$id.$PACKAGE_VERSION.nupkg" "$id" \
+              "$PACKAGE_VERSION" "$config" "$RUNNER_TEMP/existing-packages"
+          done

@@ -3,7 +3,11 @@
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
   </PropertyGroup>
   <ItemGroup>
-    <PackageVersion Include="Klaviyo.Maui" Version="0.1.0-alpha.1" />
+    <PackageVersion Include="Klaviyo.Maui" Version="0.1.0-alpha.1" Condition="'$(KlaviyoConsumerVersion)' == ''" />
+    <PackageVersion Include="Klaviyo.Maui" Version="[$(KlaviyoConsumerVersion)]" Condition="'$(KlaviyoConsumerVersion)' != ''" />
+    <PackageVersion Include="Klaviyo.Maui.Core" Version="[$(Version)]" Condition="'$(KlaviyoPackRelease)' == 'true'" />
+    <PackageVersion Include="Klaviyo.Maui.Binding.iOS" Version="[$(Version)]" Condition="'$(KlaviyoPackRelease)' == 'true'" />
+    <PackageVersion Include="Klaviyo.Maui.Binding.Android" Version="[$(Version)]" Condition="'$(KlaviyoPackRelease)' == 'true'" />
     <PackageVersion Include="Microsoft.Maui.Core" Version="10.0.110" />
     <PackageVersion Include="Microsoft.Maui.Controls" Version="10.0.110" />
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.0" />

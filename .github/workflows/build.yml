@@ -34,6 +34,7 @@ jobs:
         with:
           global-json-file: global.json
       - run: xcodebuild -version && dotnet workload install maui-ios
+      - run: bash eng/test-swift-payload.sh
       - run: bash eng/verify-package.sh ios
 
   android:

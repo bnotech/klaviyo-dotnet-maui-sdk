@@ -9,14 +9,17 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.Maui.Core" />
-    <ProjectReference Include="../Klaviyo.Maui.Core/Klaviyo.Maui.Core.csproj" />
+    <ProjectReference Include="../Klaviyo.Maui.Core/Klaviyo.Maui.Core.csproj" Condition="'$(KlaviyoPackRelease)' != 'true'" />
+    <PackageReference Include="Klaviyo.Maui.Core" Condition="'$(KlaviyoPackRelease)' == 'true'" />
   </ItemGroup>
   <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">
     <Compile Remove="Platforms/Android/**/*.cs" />
-    <ProjectReference Include="../Klaviyo.Maui.Binding.iOS/Klaviyo.Maui.Binding.iOS.csproj" />
+    <ProjectReference Include="../Klaviyo.Maui.Binding.iOS/Klaviyo.Maui.Binding.iOS.csproj" Condition="'$(KlaviyoPackRelease)' != 'true'" />
+    <PackageReference Include="Klaviyo.Maui.Binding.iOS" Condition="'$(KlaviyoPackRelease)' == 'true'" />
   </ItemGroup>
   <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">
     <Compile Remove="Platforms/iOS/**/*.cs" />
-    <ProjectReference Include="../Klaviyo.Maui.Binding.Android/Klaviyo.Maui.Binding.Android.csproj" />
+    <ProjectReference Include="../Klaviyo.Maui.Binding.Android/Klaviyo.Maui.Binding.Android.csproj" Condition="'$(KlaviyoPackRelease)' != 'true'" />
+    <PackageReference Include="Klaviyo.Maui.Binding.Android" Condition="'$(KlaviyoPackRelease)' == 'true'" />
   </ItemGroup>
 </Project>
