@@ -21,7 +21,7 @@ class ReleaseTests(unittest.TestCase):
         workflow = PUBLISH_WORKFLOW.read_text(encoding="utf-8")
         # Check the download step's inputs without running Actions or contacting a registry.
         step = re.search(
-            r"(?m)^( +)- uses: actions/download-artifact@v4[^\n]*\n"
+            r"(?m)^( +)- uses: actions/download-artifact@\S+[^\n]*\n"
             r"((?:\1 +[^\n]+\n)+)",
             workflow,
         )
