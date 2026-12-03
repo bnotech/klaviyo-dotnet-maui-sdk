@@ -29,4 +29,6 @@
 
 ## Agent skills
 
+- GitHub Copilot CLI loads the Microsoft Learn MCP server from `.github/mcp.json` in trusted checkouts. Use `microsoft-learn` for official .NET MAUI and native binding documentation; no credentials are required.
+
 - `.github/skills/` contains selected skills from [dotnet/skills at `399a0f3a8`](https://github.com/dotnet/skills/tree/399a0f3a87aef59b5ded28454fc600dfbdb533c9), including their bundled references, scripts, and upstream MIT license. Use this guide's pinned toolchain and repository commands when upstream examples differ. Use `migrate-dotnet10-to-dotnet11` only for the rehearsal described in `docs/maintainers/native-upgrades.md`.
