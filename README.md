@@ -25,6 +25,10 @@ Use the **public** Site ID from a Klaviyo account, never a private API key. `Use
 
 Null, empty, and whitespace-only inputs are rejected before reaching native code. Calling `Initialize` again with the same Site ID is safe; a different ID after success, or identifying/tracking before success, throws. If the bridge throws during initialization, the caller can retry. A return from a native SDK call is not a server acknowledgement and does not expose errors logged internally by the native SDK.
 
+On iOS, `Initialize()` runs the native SDK's automatic push bootstrap, which installs a `UNUserNotificationCenterDelegate` proxy even if you have not set up Klaviyo push. This does not prompt for notification permission. If your app uses its own delegate or another push provider, verify that notification callbacks still reach it after initialization.
+
 ## Try the sample
 
 Run `bash eng/verify-package.sh ios` or `bash eng/verify-package.sh android` to build the sample in Release from a temporary local NuGet feed. Install the sample from the printed output directory, enter a Site ID for a test account, and use the explicit **Initialize**, **Identify test profile**, and **Submit test event** buttons. Use disposable test data. See the [native API inventory](docs/compatibility/klaviyo-5.6.0-android-4.6.0.json) for the planned platform integrations.
+
+To run the sample from an IDE, open `consumer/Klaviyo.Maui.Sample.csproj` under the printed **Package smoke workspace**. That copy already has a `NuGet.Config` pointing to the generated feed. Add `KlaviyoTargetFramework=net10.0-ios` or `KlaviyoTargetFramework=net10.0-android` to the IDE's MSBuild properties for the platform you built, so it only restores that target. The original sample in the checkout cannot restore from NuGet.org alone.
