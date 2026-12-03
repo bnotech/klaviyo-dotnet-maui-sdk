@@ -1,3 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
   <uses-permission android:name="android.permission.INTERNET" />
+  <application>
+    <meta-data android:name="com.klaviyo.push.automatic_push_token_forwarding" android:value="false" />
+    <meta-data android:name="com.klaviyo.push.automatic_push_open_tracking" android:value="false" />
+  </application>
 </manifest>

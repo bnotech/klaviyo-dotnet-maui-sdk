@@ -1,20 +1,50 @@
 package com.bnotech.klaviyo.interop
 
 import android.content.Context
+import android.content.Intent
+import com.google.firebase.messaging.RemoteMessage
 import com.klaviyo.analytics.Klaviyo
 import com.klaviyo.analytics.model.Event
 import com.klaviyo.analytics.model.EventMetric
 import com.klaviyo.analytics.model.Profile
 import com.klaviyo.analytics.model.ProfileKey
 import com.klaviyo.analytics.model.Subscription
+import com.klaviyo.pushFcm.KlaviyoNotification
+import com.klaviyo.pushFcm.KlaviyoRemoteMessage.isKlaviyoMessage
+import com.klaviyo.pushFcm.KlaviyoRemoteMessage.isKlaviyoNotification
+import com.klaviyo.pushFcm.KlaviyoRemoteMessage.keyValuePairs
 import java.io.Serializable
 import org.json.JSONArray
 import org.json.JSONObject
 
 object KlaviyoBridge {
+    @JvmStatic fun registerDeepLinkHandler(handler: LinkCallback) {
+        Klaviyo.registerDeepLinkHandler { handler.onLink(it.toString()) }
+    }
+
+    @JvmStatic fun handleTrackingLink(url: String): Boolean = Klaviyo.handleUniversalTrackingLink(url)
+    @JvmStatic fun getNotificationLink(intent: Intent): String? = Klaviyo.getKlaviyoDeepLink(intent)?.toString()
+
+    @JvmStatic fun getPushToken(): String? = Klaviyo.getPushToken()
+    @JvmStatic fun setPushToken(token: String) { Klaviyo.setPushToken(token) }
+    @JvmStatic fun isKlaviyoMessage(message: RemoteMessage): Boolean = message.isKlaviyoMessage
+    @JvmStatic fun isKlaviyoNotification(message: RemoteMessage): Boolean = message.isKlaviyoNotification
+    @JvmStatic fun getCustomData(message: RemoteMessage): Map<String, String>? =
+        if (message.isKlaviyoMessage) message.keyValuePairs else null
+    @JvmStatic fun displayNotification(context: Context, message: RemoteMessage): Boolean =
+        message.isKlaviyoMessage && message.isKlaviyoNotification &&
+            KlaviyoNotification(message).displayNotification(context)
+
+    @JvmStatic fun isKlaviyoNotificationIntent(intent: Intent): Boolean = Klaviyo.isKlaviyoNotificationIntent(intent)
+    @JvmStatic fun handlePush(intent: Intent) { Klaviyo.handlePush(intent) }
+
     @JvmStatic
     fun registerForLifecycleCallbacks(context: Context) {
         Klaviyo.registerForLifecycleCallbacks(context.applicationContext)
+    }
+
+    fun interface LinkCallback {
+        fun onLink(url: String)
     }
 
     @JvmStatic

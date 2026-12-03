@@ -1,8 +1,41 @@
 import Foundation
 import KlaviyoSwift
+import UserNotifications
 
 @objc(KlaviyoMauiNativeBridge)
 public final class KlaviyoBridge: NSObject {
+    @objc(registerDeepLinkHandler:)
+    public static func registerDeepLinkHandler(_ handler: @escaping (String) -> Void) {
+        KlaviyoSDK().registerDeepLinkHandler { handler($0.absoluteString) }
+    }
+
+    @objc(handleTrackingLink:)
+    public static func handleTrackingLink(_ url: URL) -> Bool {
+        KlaviyoSDK().handleUniversalTrackingLink(url)
+    }
+
+    @objc(getPushToken)
+    public static func getPushToken() -> String? { KlaviyoSDK().pushToken }
+
+    @objc(setDeviceToken:)
+    public static func setDeviceToken(_ token: Data) { KlaviyoSDK().set(pushToken: token) }
+
+    @objc(setPushToken:)
+    public static func setPushToken(_ token: String) { KlaviyoSDK().set(pushToken: token) }
+
+    @objc(setBadgeCount:)
+    public static func setBadgeCount(_ count: Int) { KlaviyoSDK().setBadgeCount(count) }
+
+    @objc(isKlaviyoNotification:)
+    public static func isKlaviyoNotification(_ notification: UNNotification) -> Bool {
+        notification.isKlaviyoNotification
+    }
+
+    @objc(handleNotificationResponse:completion:)
+    public static func handleNotificationResponse(_ response: UNNotificationResponse, completion: @escaping () -> Void) -> Bool {
+        KlaviyoSDK().handle(notificationResponse: response, withCompletionHandler: completion)
+    }
+
     @objc(initializeWithSiteId:)
     public static func initialize(siteId: String) {
         _ = KlaviyoSDK().initialize(with: siteId)

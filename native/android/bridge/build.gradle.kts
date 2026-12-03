@@ -21,4 +21,6 @@ android {
 
 dependencies {
     implementation(libs.klaviyo.analytics)
+    implementation(libs.klaviyo.push.fcm)
+    compileOnly("com.google.firebase:firebase-messaging:23.4.0")
 }
