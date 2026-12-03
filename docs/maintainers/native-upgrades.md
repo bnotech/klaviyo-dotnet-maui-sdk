@@ -8,7 +8,7 @@ The Swift bridge's deployment target is iOS 15.0 (the pinned Swift package decla
 
 On CI, the portable `net10.0` tests run without the mobile workload resolver. The Android job provisions the SDK command-line tools and packages explicitly before installing the pinned .NET workload.
 
-NuGet restore uses NuGet.org and, only for the isolated consumer check, the generated local Klaviyo feed. SwiftPM resolves the checked-in Xcode pin and lockfile using GitHub. Gradle uses Google Maven, Maven Central, the plugin portal, and JitPack (restricted to the Klaviyo group). The Android binding includes Klaviyo's analytics and core AARs with binding generation disabled; common Kotlin/AndroidX classes are supplied via NuGet so they are not duplicated by another MAUI dependency. The .NET runtime graph can select newer compatible versions than the upstream Gradle graph.
+NuGet restore uses NuGet.org and, only for the isolated consumer check, the generated local Klaviyo feed. SwiftPM resolves the checked-in Xcode pin and lockfile using GitHub. Gradle uses Google Maven, Maven Central, the plugin portal, and JitPack (restricted to the Klaviyo group). The Android binding packages the pinned analytics, core and push-fcm AARs without generating bindings for them. The .NET Maven verifier cannot import Google's Firebase BOM through JitPack, so push-fcm's runtime dependencies are supplied explicitly. The native wrapper compiles against the pinned BOM's Firebase Messaging 23.4.0; the .NET runtime graph uses the available Xamarin.Firebase.Messaging 123.4.1 binding. On upgrades also inspect the merged service manifest and ensure the default leaves the host's FCM service in control.
 
 ## Validate packages before merging
 
@@ -17,6 +17,7 @@ dotnet test tests/Klaviyo.Maui.Core.Tests
 python3 -m unittest discover -s eng/tests
 python3 eng/verify-coverage.py
 bash eng/test-swift-payload.sh
+bash eng/test-swift-notification.sh
 bash eng/verify-package.sh ios
 bash eng/verify-package.sh android
 ```

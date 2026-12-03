@@ -16,6 +16,12 @@
                          Repository="https://jitpack.io" Bind="false" />
     <AndroidMavenLibrary Include="com.github.klaviyo.klaviyo-android-sdk:core" Version="$(KlaviyoAndroidVersion)"
                          Repository="https://jitpack.io" Bind="false" />
+    <!-- The push POM imports a Firebase BOM from Google; the Maven task looks for it on JitPack.
+         Supply its runtime dependencies explicitly (including core and analytics above). -->
+    <AndroidMavenLibrary Include="com.github.klaviyo.klaviyo-android-sdk:push-fcm" Version="$(KlaviyoAndroidVersion)"
+                         Repository="https://jitpack.io" Bind="false" VerifyDependencies="false" />
+    <PackageReference Include="Xamarin.Firebase.Messaging" Version="123.4.1" />
+    <PackageReference Include="Xamarin.AndroidX.Lifecycle.ViewModelSavedState" Version="2.9.2.1" />
     <PackageReference Include="Xamarin.AndroidX.Core.Core.Ktx" Version="1.16.0.3" />
     <PackageReference Include="Xamarin.AndroidX.Work.Work.Runtime.Ktx" Version="2.10.2.1" />
     <PackageReference Include="Xamarin.Kotlin.StdLib.Jdk8" Version="2.2.20" />

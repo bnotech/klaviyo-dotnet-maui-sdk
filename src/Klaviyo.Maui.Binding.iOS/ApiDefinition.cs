@@ -1,5 +1,7 @@
+using System;
 using Foundation;
 using ObjCRuntime;
+using UserNotifications;
 
 namespace Klaviyo.Maui.Binding.iOS;
 
@@ -8,6 +10,31 @@ namespace Klaviyo.Maui.Binding.iOS;
 [DisableDefaultCtor]
 interface NativeKlaviyoBridge
 {
+    [Static, Export("registerDeepLinkHandler:")]
+    void RegisterDeepLinkHandler(Action<string> handler);
+
+    [Static, Export("handleTrackingLink:")]
+    bool HandleTrackingLink(NSUrl url);
+
+    [Static, Export("getPushToken")]
+    [return: NullAllowed]
+    string GetPushToken();
+
+    [Static, Export("setDeviceToken:")]
+    void SetDeviceToken(NSData token);
+
+    [Static, Export("setPushToken:")]
+    void SetPushToken(string token);
+
+    [Static, Export("setBadgeCount:")]
+    void SetBadgeCount(nint count);
+
+    [Static, Export("isKlaviyoNotification:")]
+    bool IsKlaviyoNotification(UNNotification notification);
+
+    [Static, Export("handleNotificationResponse:completion:")]
+    bool HandleNotificationResponse(UNNotificationResponse response, Action completion);
+
     [Static]
     [Export("initializeWithSiteId:")]
     void Initialize(string siteId);
