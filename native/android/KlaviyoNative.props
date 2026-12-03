@@ -1,0 +1,10 @@
+<Project>
+  <PropertyGroup>
+    <_KlaviyoAndroidCatalog>$(MSBuildThisFileDirectory)gradle/libs.versions.toml</_KlaviyoAndroidCatalog>
+    <KlaviyoAndroidVersion Condition="Exists('$(_KlaviyoAndroidCatalog)')">$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(_KlaviyoAndroidCatalog)')), '(?m)^[ \t]*klaviyo[ \t]*=[ \t]*&quot;([0-9]+\.[0-9]+\.[0-9]+)&quot;[ \t]*\r?$').Groups[1].Value)</KlaviyoAndroidVersion>
+  </PropertyGroup>
+  <Target Name="_ValidateKlaviyoAndroidPin" BeforeTargets="_MavenRestore">
+    <Error Condition="'$(KlaviyoAndroidVersion)' == ''"
+           Text="Could not read the Klaviyo Android SDK pin from $(_KlaviyoAndroidCatalog). Expected a double-quoted x.y.z value for klaviyo in the Gradle version catalog." />
+  </Target>
+</Project>

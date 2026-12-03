@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks Condition="'$(KlaviyoTargetFramework)' == ''">net10.0-ios;net10.0-android</TargetFrameworks>
+    <TargetFramework Condition="'$(KlaviyoTargetFramework)' != ''">$(KlaviyoTargetFramework)</TargetFramework>
+    <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">15.0</SupportedOSPlatformVersion>
+    <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">23.0</SupportedOSPlatformVersion>
+    <Description>Klaviyo analytics integration for .NET MAUI on iOS and Android.</Description>
+    <UseMaui>true</UseMaui>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Maui.Core" />
+    <ProjectReference Include="../Klaviyo.Maui.Core/Klaviyo.Maui.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">
+    <Compile Remove="Platforms/Android/**/*.cs" />
+    <ProjectReference Include="../Klaviyo.Maui.Binding.iOS/Klaviyo.Maui.Binding.iOS.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">
+    <Compile Remove="Platforms/iOS/**/*.cs" />
+    <ProjectReference Include="../Klaviyo.Maui.Binding.Android/Klaviyo.Maui.Binding.Android.csproj" />
+  </ItemGroup>
+</Project>

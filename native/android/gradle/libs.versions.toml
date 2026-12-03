@@ -1,0 +1,11 @@
+[versions]
+agp = "8.11.1"
+kotlin = "1.9.25"
+klaviyo = "4.6.0"
+
+[libraries]
+klaviyo-analytics = { module = "com.github.klaviyo.klaviyo-android-sdk:analytics", version.ref = "klaviyo" }
+
+[plugins]
+android-library = { id = "com.android.library", version.ref = "agp" }
+kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }

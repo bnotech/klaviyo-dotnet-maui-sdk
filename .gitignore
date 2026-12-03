@@ -1,0 +1,9 @@
+**/bin/
+**/obj/
+**/__pycache__/
+.gradle/
+**/.gradle/
+**/build/
+**/xcuserdata/
+**/local.properties
+/artifacts/

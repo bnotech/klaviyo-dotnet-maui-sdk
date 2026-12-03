@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="../../native/android/KlaviyoNative.props" />
+  <PropertyGroup>
+    <TargetFramework>net10.0-android</TargetFramework>
+    <SupportedOSPlatformVersion>23.0</SupportedOSPlatformVersion>
+    <IsBindingProject>true</IsBindingProject>
+    <IsTrimmable>true</IsTrimmable>
+    <!-- The Java dependency verifier in .NET 10 reads the version from PackageReference. -->
+    <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
+    <Description>Internal Kotlin binding for Klaviyo's MAUI integration.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Klaviyo.Maui" />
+    <AndroidGradleProject Include="../../native/android/build.gradle.kts" ModuleName="bridge" />
+    <AndroidMavenLibrary Include="com.github.klaviyo.klaviyo-android-sdk:analytics" Version="$(KlaviyoAndroidVersion)"
+                         Repository="https://jitpack.io" Bind="false" />
+    <AndroidMavenLibrary Include="com.github.klaviyo.klaviyo-android-sdk:core" Version="$(KlaviyoAndroidVersion)"
+                         Repository="https://jitpack.io" Bind="false" />
+    <PackageReference Include="Xamarin.AndroidX.Core.Core.Ktx" Version="1.16.0.3" />
+    <PackageReference Include="Xamarin.AndroidX.Work.Work.Runtime.Ktx" Version="2.10.2.1" />
+    <PackageReference Include="Xamarin.Kotlin.StdLib.Jdk8" Version="2.2.20" />
+    <PackageReference Include="Xamarin.KotlinX.Coroutines.Core" Version="1.10.2.1" />
+    <PackageReference Include="Xamarin.KotlinX.Coroutines.Android" Version="1.10.2.1" />
+  </ItemGroup>
+</Project>
