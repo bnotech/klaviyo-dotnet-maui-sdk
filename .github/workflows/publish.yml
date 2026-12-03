@@ -79,6 +79,7 @@ jobs:
         with:
           artifact-ids: ${{ needs.stage.outputs.artifact-id }}
           path: feed
+          merge-multiple: true # Extract an ID-selected artifact directly into feed.
       - name: Push companions before facade
         env:
           PACKAGE_VERSION: ${{ needs.stage.outputs.version }}

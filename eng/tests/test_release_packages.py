@@ -1,4 +1,5 @@
 import os
+import re
 import subprocess
 import tempfile
 import unittest
@@ -6,6 +7,7 @@ import zipfile
 from pathlib import Path
 
 ENG = Path(__file__).resolve().parents[1]
+PUBLISH_WORKFLOW = ENG.parent / ".github" / "workflows" / "publish.yml"
 
 
 class ReleaseTests(unittest.TestCase):
@@ -13,6 +15,23 @@ class ReleaseTests(unittest.TestCase):
         return subprocess.run(
             ["python3", str(ENG / "release-packages.py"), *args],
             capture_output=True, text=True,
+        )
+
+    def test_publish_downloads_the_staged_artifact_directly_into_feed(self):
+        workflow = PUBLISH_WORKFLOW.read_text(encoding="utf-8")
+        # Check the download step's inputs without running Actions or contacting a registry.
+        step = re.search(
+            r"(?m)^( +)- uses: actions/download-artifact@v4[^\n]*\n"
+            r"((?:\1 +[^\n]+\n)+)",
+            workflow,
+        )
+        self.assertIsNotNone(step, "Missing release artifact download step")
+        inputs = step.group(2)
+        self.assertRegex(inputs, r"(?m)^ +artifact-ids: \$\{\{ needs\.stage\.outputs\.artifact-id \}\}$")
+        self.assertRegex(inputs, r"(?m)^ +path: feed$")
+        self.assertRegex(
+            inputs, r"(?m)^ +merge-multiple: true(?: +#[^\n]*)?$",
+            "An artifact-ID download must extract into feed, not feed/<artifact-name>",
         )
 
     def test_packing_refuses_existing_feed_without_touching_its_contents(self):
