@@ -11,4 +11,22 @@ public interface IKlaviyoClient
 
     /// <summary>Submits a custom event to the native SDK without confirming delivery.</summary>
     void TrackEvent(string name);
+
+    /// <summary>Identifies with a complete identifier set; a changed set may replace the native profile.</summary>
+    void IdentifyProfile(KlaviyoProfile profile);
+
+    /// <summary>Applies only supplied fields to the currently tracked native profile.</summary>
+    void UpdateProfile(KlaviyoProfile profile);
+
+    /// <summary>Resets native identity at logout; subsequent events can start a new anonymous history.</summary>
+    void ResetProfile();
+
+    /// <summary>Reads the current native identifiers. Pending native changes may not be reflected yet.</summary>
+    KlaviyoProfileIdentifiers GetProfileIdentifiers();
+
+    /// <summary>Submits an event for the current or anonymous profile without confirming delivery.</summary>
+    void TrackEvent(KlaviyoEvent analyticsEvent);
+
+    /// <summary>Requests list subscription for the current profile without confirming consent or delivery.</summary>
+    void Subscribe(KlaviyoSubscription subscription);
 }

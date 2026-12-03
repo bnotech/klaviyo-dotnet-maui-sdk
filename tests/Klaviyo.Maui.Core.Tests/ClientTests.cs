@@ -61,6 +61,8 @@ public class ClientTests
 
     private sealed class RecordingBridge : IPlatformKlaviyoBridge
     {
+        public bool SupportsNullProperties => true;
+        public bool SupportsIncrementalTimezone => true;
         public List<string> Calls { get; } = [];
         public bool FailInitialization { get; set; }
 
@@ -73,5 +75,11 @@ public class ClientTests
 
         public void IdentifyEmail(string email) => Calls.Add($"identify:{email}");
         public void TrackEvent(string name) => Calls.Add($"track:{name}");
+        public void IdentifyProfile(string json) => throw new NotSupportedException();
+        public void UpdateProfile(string json) => throw new NotSupportedException();
+        public void ResetProfile() => throw new NotSupportedException();
+        public KlaviyoProfileIdentifiers GetProfileIdentifiers() => throw new NotSupportedException();
+        public void TrackEventPayload(string json) => throw new NotSupportedException();
+        public void Subscribe(string json) => throw new NotSupportedException();
     }
 }

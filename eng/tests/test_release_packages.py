@@ -1,0 +1,95 @@
+import os
+import subprocess
+import tempfile
+import unittest
+import zipfile
+from pathlib import Path
+
+ENG = Path(__file__).resolve().parents[1]
+
+
+class ReleaseTests(unittest.TestCase):
+    def run_release(self, *args):
+        return subprocess.run(
+            ["python3", str(ENG / "release-packages.py"), *args],
+            capture_output=True, text=True,
+        )
+
+    def test_tag_requires_a_complete_canonical_version(self):
+        for tag in ("v0.2.0", "v0.2.0-pre001", "v11.12.13-pre999"):
+            with self.subTest(tag=tag):
+                result = self.run_release("version", tag)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stdout.strip(), tag[1:])
+        for tag in ("v0.2.0-pre01", "v0.2.0-pre0001", "v0.2.0-rc001",
+                    "v0.2.0-extra", "v0.2.0\n", "v00.2.0", "v0.2.0+build",
+                    "v2147483648.2.0", "refs/tags/v0.2.0"):
+            with self.subTest(tag=tag):
+                result = self.run_release("version", tag)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(result.stdout, "")
+
+    def test_package_graph_requires_both_platforms_and_exact_companions(self):
+        version = "0.2.0-pre001"
+        with tempfile.TemporaryDirectory() as directory:
+            feed = Path(directory)
+            for package in ("Core", "Binding.iOS", "Binding.Android"):
+                self.write_package(feed, f"Klaviyo.Maui.{package}", version)
+            for mistake in (None, "range", "binding", "missing-tfm", "version", "extra"):
+                with self.subTest(mistake=mistake):
+                    groups = []
+                    libs = []
+                    for tfm, binding in (("net10.0-ios27.2", "iOS"), ("net10.0-android36.0", "Android")):
+                        if mistake == "missing-tfm" and binding == "iOS":
+                            continue
+                        libs.append(f"lib/{tfm}/Klaviyo.Maui.dll")
+                        actual_binding = "Android" if mistake == "binding" else binding
+                        dependency_version = version if mistake == "range" else f"[{version}]"
+                        groups.append(f"""<group targetFramework="{tfm}">
+                          <dependency id="Klaviyo.Maui.Core" version="{dependency_version}" />
+                          <dependency id="Klaviyo.Maui.Binding.{actual_binding}" version="[{version}]" />
+                        </group>""")
+                    facade = self.write_package(
+                        feed, "Klaviyo.Maui", "0.3.0" if mistake == "version" else version,
+                        f"<dependencies>{''.join(groups)}</dependencies>", libs,
+                    )
+                    extra = self.write_package(feed, "Unrelated", version) if mistake == "extra" else None
+                    result = self.run_release("inspect", directory, version)
+                    if mistake is None:
+                        self.assertEqual(result.returncode, 0, result.stderr)
+                    else:
+                        self.assertNotEqual(result.returncode, 0)
+                    facade.unlink()
+                    if extra:
+                        extra.unlink()
+
+    def test_retry_ignores_only_byte_identical_packages(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            staged = root / "Klaviyo.Maui.Core.0.2.0.nupkg"
+            staged.write_bytes(b"staged package")
+            remote = root / "download" / "klaviyo.maui.core" / "0.2.0" / "klaviyo.maui.core.0.2.0.nupkg"
+            remote.parent.mkdir(parents=True)
+            dotnet = root / "dotnet"
+            dotnet.write_text('#!/bin/sh\n[ "$1 $2" = "package download" ]\n')
+            dotnet.chmod(0o700)
+            for content in (b"staged package", b"earlier build"):
+                with self.subTest(content=content):
+                    remote.write_bytes(content)
+                    result = subprocess.run(
+                        ["bash", str(ENG / "push-release-package.sh"), str(staged), "Klaviyo.Maui.Core",
+                         "0.2.0", "NuGet.Config", str(root / "download")],
+                        env={**os.environ, "PATH": f"{root}{os.pathsep}{os.environ['PATH']}", "GH_PACKAGES_TOKEN": "fixture"},
+                        capture_output=True, text=True,
+                    )
+                    self.assertEqual(result.returncode == 0, content == b"staged package", result.stderr)
+
+    @staticmethod
+    def write_package(feed, name, version, details="", files=()):
+        package = feed / f"{name}.{version}.nupkg"
+        with zipfile.ZipFile(package, "w") as archive:
+            archive.writestr(f"{name}.nuspec", f"""<package xmlns="http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd">
+              <metadata><id>{name}</id><version>{version}</version>{details}</metadata></package>""")
+            for file in files:
+                archive.writestr(file, b"fixture")
+        return package
