@@ -6,6 +6,8 @@ Use the .NET SDK and workload set in `global.json` (`10.0.404`), with the MAUI p
 
 The Swift bridge's deployment target is iOS 15.0 (the pinned Swift package declares iOS 13; the MAUI controls app keeps the stricter floor). Android's bridge and Klaviyo AARs target minSdk 23. The host can require a newer version; these package floors are not a device test matrix.
 
+On CI, the portable `net10.0` tests run without the mobile workload resolver. The Android job provisions the SDK command-line tools and packages explicitly before installing the pinned .NET workload.
+
 NuGet restore uses NuGet.org and, only for the isolated consumer check, the generated local Klaviyo feed. SwiftPM resolves the checked-in Xcode pin and lockfile using GitHub. Gradle uses Google Maven, Maven Central, the plugin portal, and JitPack (restricted to the Klaviyo group). The Android binding includes Klaviyo's analytics and core AARs with binding generation disabled; common Kotlin/AndroidX classes are supplied via NuGet so they are not duplicated by another MAUI dependency. The .NET runtime graph can select newer compatible versions than the upstream Gradle graph.
 
 ## Validate packages before merging
