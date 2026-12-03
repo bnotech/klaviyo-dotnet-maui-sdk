@@ -17,6 +17,8 @@ public static class MauiAppBuilderExtensions
         }
 #endif
         builder.Services.AddKlaviyoCore(static () => new PlatformKlaviyoBridge());
+        builder.Services.TryAddSingleton<IKlaviyoPush, PlatformKlaviyoPush>();
+        builder.Services.TryAddSingleton<IKlaviyoDeepLinks, PlatformKlaviyoDeepLinks>();
         return builder;
     }
 

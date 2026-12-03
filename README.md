@@ -1,6 +1,6 @@
 # Klaviyo for .NET MAUI
 
-Integrates Klaviyo Swift 5.6.0 and Android 4.6.0 analytics into .NET MAUI 10 apps. The client supports profile identity and attributes, custom events, and list subscription requests. Push APIs, deep links, In-App Forms and geofencing are out of scope.
+Integrates Klaviyo Swift 5.6.0 and Android 4.6.0 into .NET MAUI 10 apps. It supports profile identity and attributes, custom events, list subscription requests, and [push notifications and deep links](docs/push-and-deep-links.md). In-App Forms and geofencing are not yet integrated.
 
 ## Get started
 
@@ -40,7 +40,7 @@ Property maps accept strings, booleans, integers within the signed 64-bit range,
 
 Subscriptions apply to the currently tracked profile. Email requires an email address; SMS and WhatsApp require a phone number. Only request channels and consent types your user actually chose. `AllAvailableMarketing` deliberately requests the native broad marketing default, not an unsubscribe or consent-status query. Native code handles validation, queueing, retries and delivery. A returned call does not prove that the request was queued or accepted by Klaviyo.
 
-On iOS, `Initialize` runs the native SDK's automatic push bootstrap, which installs a `UNUserNotificationCenterDelegate` proxy even if you have not set up Klaviyo push. This does not prompt for notification permission. If your app uses its own delegate or another push provider, verify that notification callbacks still reach it after initialization.
+Neither `UseKlaviyo` nor `Initialize` prompts for notification permission. Automatic callback forwarding is opt-in; see the [push guide](docs/push-and-deep-links.md) before enabling it in an app with its own delegates or messaging service.
 
 ## Try the sample
 
