@@ -15,6 +15,20 @@ class ReleaseTests(unittest.TestCase):
             capture_output=True, text=True,
         )
 
+    def test_packing_refuses_existing_feed_without_touching_its_contents(self):
+        with tempfile.TemporaryDirectory() as directory:
+            feed = Path(directory)
+            existing = feed / "existing.nupkg"
+            existing.write_bytes(b"previous run")
+            result = subprocess.run(
+                ["bash", str(ENG / "pack-release.sh"), "v0.2.0-pre001", str(feed)],
+                capture_output=True, text=True,
+            )
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("Choose a new feed directory", result.stderr)
+            self.assertEqual(list(feed.iterdir()), [existing])
+            self.assertEqual(existing.read_bytes(), b"previous run")
+
     def test_tag_requires_a_complete_canonical_version(self):
         for tag in ("v0.2.0", "v0.2.0-pre001", "v11.12.13-pre999"):
             with self.subTest(tag=tag):

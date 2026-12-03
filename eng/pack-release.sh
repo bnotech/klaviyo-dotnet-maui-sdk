@@ -9,7 +9,10 @@ if [[ $# != 2 ]]; then
 fi
 
 version="$(python3 eng/release-packages.py version -- "$1")"
-mkdir "$2"
+if ! mkdir -- "$2"; then
+    printf 'Choose a new feed directory; the pack step never reuses or overwrites an existing feed.\n' >&2
+    exit 1
+fi
 feed="$(cd "$2" && pwd)"
 work="$(mktemp -d "${TMPDIR:-/tmp}/klaviyo-pack.XXXXXXXX")"
 

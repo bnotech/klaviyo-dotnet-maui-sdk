@@ -37,6 +37,8 @@ public enum KlaviyoMetric { OpenedApp = 1, ViewedProduct = 2, AddedToCart = 3, S
 /// <summary>A custom or standard metric. The pinned SDKs choose the event timestamp.</summary>
 public sealed record KlaviyoEvent
 {
+    /// <summary>Creates an event with a custom name.</summary>
+    /// <param name="name">Event name. The pinned iOS SDK documents a length of fewer than 128 characters.</param>
     public KlaviyoEvent(string name)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
