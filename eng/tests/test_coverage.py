@@ -14,7 +14,8 @@ class CoverageTests(unittest.TestCase):
 
     def test_required_modules_and_host_paths(self):
         self.assertEqual([], self.verify(self.rows))
-        for surface in ("push.manual", "push.automatic", "push.notification-extension", "push.fcm-coexistence"):
+        for surface in ("push.manual", "push.automatic", "push.notification-extension", "push.fcm-coexistence",
+                        "application.early-lifecycle"):
             with self.subTest(surface=surface):
                 reduced = [r for r in self.rows if r["nativeSurface"] != surface]
                 self.assertTrue(any(surface in e for e in self.verify(reduced)))

@@ -1,0 +1,6 @@
+<Project>
+  <PropertyGroup>
+    <KlaviyoAndroidVersion>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)gradle/libs.versions.toml'))</KlaviyoAndroidVersion>
+    <KlaviyoAndroidVersion>$([System.Text.RegularExpressions.Regex]::Match('$(KlaviyoAndroidVersion)', '(?m)^klaviyo = &quot;([0-9.]+)&quot;$').Groups[1].Value)</KlaviyoAndroidVersion>
+  </PropertyGroup>
+</Project>

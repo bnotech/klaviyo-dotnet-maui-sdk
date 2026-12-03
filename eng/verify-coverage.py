@@ -11,6 +11,7 @@ MODULES = {
     "android": {"analytics", "push-fcm", "forms", "location"},
 }
 HOST_PATHS = {
+    ("android", "analytics", "application.early-lifecycle"),
     ("ios", "KlaviyoSwift", "push.manual"),
     ("ios", "KlaviyoSwift", "push.automatic"),
     ("ios", "KlaviyoSwiftExtension", "push.notification-extension"),

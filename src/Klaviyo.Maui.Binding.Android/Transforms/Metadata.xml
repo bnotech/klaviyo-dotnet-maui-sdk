@@ -1,0 +1,4 @@
+<metadata>
+  <attr path="/api/package[@name='com.bnotech.klaviyo.interop']/class[@name='KlaviyoBridge']" name="visibility">internal</attr>
+  <remove-node path="/api/package[@name='com.bnotech.klaviyo.interop']/class[@name='KlaviyoBridge']/field[@name='INSTANCE']" />
+</metadata>
