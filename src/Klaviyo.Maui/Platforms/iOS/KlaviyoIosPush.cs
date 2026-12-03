@@ -63,6 +63,6 @@ public static class KlaviyoIosPush
     }
 
     private static KlaviyoPushOwnership Ownership(string key) =>
-        NSBundle.MainBundle.ObjectForInfoDictionary(key) is NSNumber { BoolValue: true }
+        NSBundle.MainBundle.ObjectForInfoDictionary(key) is NSNumber { DoubleValue: 1 }
             ? KlaviyoPushOwnership.Automatic : KlaviyoPushOwnership.Manual;
 }
