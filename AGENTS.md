@@ -26,3 +26,7 @@
 
 - Do not publish or combine the single-target smoke packages. `eng/pack-release.sh` stages Core, both bindings, and one dual-target facade with exact-version dependencies. Pass the staged feed and release tag to `eng/verify-package.sh` for both platforms to test the same bytes intended for publishing.
 - `.github/workflows/publish.yml` publishes staged artifacts to GitHub Packages in dependency order (facade last). Stable tags require `python3 eng/verify-coverage.py --require-verified`, which does not currently pass. See `docs/maintainers/nuget-publishing.md` for tag syntax, local dry runs, and partial-publish recovery.
+
+## Agent skills
+
+- `.github/skills/` contains selected skills from [dotnet/skills at `399a0f3a8`](https://github.com/dotnet/skills/tree/399a0f3a87aef59b5ded28454fc600dfbdb533c9), including their bundled references, scripts, and upstream MIT license. Use this guide's pinned toolchain and repository commands when upstream examples differ. Use `migrate-dotnet10-to-dotnet11` only for the rehearsal described in `docs/maintainers/native-upgrades.md`.
