@@ -70,7 +70,7 @@ internal static class MauiProgram
     }
 }
 
-internal sealed class App(IKlaviyoClient client) : Application
+internal sealed class App(IKlaviyoClient client, IKlaviyoInAppForms forms) : Application
 {
     protected override Window CreateWindow(IActivationState? activationState)
     {
@@ -85,6 +85,9 @@ internal sealed class App(IKlaviyoClient client) : Application
         var subscribe = new Button { Text = "Request test email marketing consent", IsEnabled = false };
         var initialize = new Button { Text = "Initialize" };
         var permission = new Button { Text = "Request notification permission", IsEnabled = false };
+        var enableForms = new Button { Text = "Enable In-App Forms", IsEnabled = false };
+        var disableForms = new Button { Text = "Disable In-App Forms", IsEnabled = false };
+        var formsStatus = new Label { Text = "Forms are off." };
         permission.Clicked += async (_, _) =>
         {
 #if IOS
@@ -112,6 +115,7 @@ internal sealed class App(IKlaviyoClient client) : Application
             siteId.IsEnabled = false;
             initialize.IsEnabled = false;
             permission.IsEnabled = true;
+            enableForms.IsEnabled = true;
             identify.IsEnabled = update.IsEnabled = track.IsEnabled = reset.IsEnabled = subscribe.IsEnabled = true;
         }, "Native initialization call returned.");
         identify.Clicked += (_, _) => Submit(() => client.IdentifyProfile(new() { Email = email.Text ?? "" }));
@@ -122,6 +126,28 @@ internal sealed class App(IKlaviyoClient client) : Application
             Properties = new Dictionary<string, object?> { ["from_sample"] = true, ["quantity"] = 1 }
         }));
         reset.Clicked += (_, _) => Submit(client.ResetProfile);
+        enableForms.Clicked += (_, _) => Run(() =>
+        {
+            forms.RegisterLifecycleHandler(formEvent => formsStatus.Text = formEvent switch
+            {
+                KlaviyoFormShown => "Form shown.",
+                KlaviyoFormDismissed => "Form dismissed.",
+                KlaviyoFormCtaClicked => "Form CTA clicked.",
+                _ => "Form lifecycle event received."
+            });
+            forms.Register();
+            enableForms.IsEnabled = false;
+            disableForms.IsEnabled = true;
+            formsStatus.Text = "Forms registration submitted; waiting for a targeted form.";
+        }, "Native forms registration call returned.");
+        disableForms.Clicked += (_, _) => Run(() =>
+        {
+            forms.UnregisterLifecycleHandler();
+            forms.Unregister();
+            enableForms.IsEnabled = true;
+            disableForms.IsEnabled = false;
+            formsStatus.Text = "Forms unregistration submitted.";
+        }, "Native forms unregistration call returned.");
         subscribe.Clicked += (_, _) => Submit(() => client.Subscribe(new KlaviyoSubscription(
             listId.Text ?? "", new(Email: KlaviyoEmailConsent.Marketing), "MAUI sample")));
 
@@ -134,7 +160,7 @@ internal sealed class App(IKlaviyoClient client) : Application
                     Padding = 24,
                     Spacing = 12,
                     Children = { new Label { Text = "Use disposable test data only." }, siteId, initialize, permission, email,
-                        identify, update, track, reset, listId, subscribe, status }
+                        identify, update, track, reset, listId, subscribe, status, enableForms, disableForms, formsStatus }
                 }
             }
         });

@@ -2,11 +2,12 @@
 
 ## Architecture
 
-- This is an interop SDK for .NET MAUI 10 (iOS 15+, Android API 23+), pinned to Klaviyo Swift 5.6.0 and Android 4.6.0. It supports analytics, push notifications, and deep links; In-App Forms and geofencing are not yet integrated.
+- This is an interop SDK for .NET MAUI 10 (iOS 15+, Android API 23+), pinned to Klaviyo Swift 5.6.0 and Android 4.6.0. It supports analytics, push notifications, deep links, and opt-in In-App Forms; geofencing is not yet integrated.
 - Apps reference only `Klaviyo.Maui`. `src/Klaviyo.Maui/Klaviyo.Maui.csproj` selects Core and the matching binding by target framework. `MauiAppBuilderExtensions.cs` registers a singleton `IKlaviyoClient` per DI container and wires Android lifecycle callbacks before the first activity. The app supplies the public Site ID separately through `Initialize`.
 - Follow a call from `src/Klaviyo.Maui.Core/KlaviyoClient.cs` through `IPlatformKlaviyoBridge`, then `src/Klaviyo.Maui/Platforms/{iOS,Android}/PlatformKlaviyoBridge.cs`, then the binding and native `KlaviyoBridge.swift` or `KlaviyoBridge.kt`. Core targets plain `net10.0` so validation and payload contracts can be tested without mobile workloads; native SDKs own queueing, retries, and delivery.
 - iOS builds `native/ios/KlaviyoInterop.xcodeproj` via the binding project; keep Swift Objective-C selectors and `src/Klaviyo.Maui.Binding.iOS/ApiDefinition.cs` in sync. Android builds `native/android/bridge` via Gradle and binds only the wrapper (`src/Klaviyo.Maui.Binding.Android/Transforms/Metadata.xml`). Upstream analytics/core/push-fcm AARs come from JitPack with `Bind="false"`; shared AndroidX/Kotlin dependencies come from NuGet to avoid duplicate classes. The Android binding declares push-fcm runtime dependencies explicitly (including `Xamarin.Firebase.Messaging`) because the Maven verifier cannot resolve Google's Firebase BOM through JitPack.
 - `UseKlaviyo()` also registers singleton `IKlaviyoPush` (the token known to the native SDK) and `IKlaviyoDeepLinks`. Typed `KlaviyoIosPush` and `KlaviyoAndroidPush` hooks integrate with host callbacks; the app owns permission prompts, APNs/FCM setup, and navigation.
+- `UseKlaviyo()` registers singleton `IKlaviyoInAppForms` without enabling forms. Configure it on the UI thread after initialization. The app supplies tokens from its authenticated backend and removes the provider before resetting a signed-in profile. The iOS framework must carry the SwiftPM forms resource bundle; Android packages the `forms` and `forms-core` AARs without binding their types.
 
 ## Interop contracts
 

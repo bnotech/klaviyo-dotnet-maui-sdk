@@ -18,6 +18,11 @@ HOST_PATHS = {
     ("android", "push-fcm", "push.manual"),
     ("android", "push-fcm", "push.automatic"),
     ("android", "push-fcm", "push.fcm-coexistence"),
+    ("ios", "KlaviyoForms", "forms.targeting-and-setup"),
+    ("ios", "KlaviyoForms", "forms.personalized-authentication"),
+    ("android", "forms", "forms.targeting-and-setup"),
+    ("android", "forms", "forms.personalized-authentication"),
+    ("android", "forms", "forms.webview-compatibility"),
 }
 FIELDS = {"platform", "version", "module", "upstreamRef", "nativeSurface", "kind",
           "status", "mauiSurface", "evidence"}
