@@ -11,7 +11,14 @@ internal interface IPlatformKlaviyoInAppForms
     void SetLifecycleHandler(Action<KlaviyoFormLifecycleEvent>? handler);
 }
 
-internal enum FormsTokenFailure { None, Unavailable, Connectivity, Cancelled }
+// These values are shared with KlaviyoFormsBridge.swift and KlaviyoFormsBridge.kt.
+internal enum FormsTokenFailure
+{
+    None = 0,
+    Unavailable = 1,
+    Connectivity = 2,
+    Cancelled = 3
+}
 
 internal readonly record struct FormsTokenResult(string? Token, FormsTokenFailure Failure);
 
