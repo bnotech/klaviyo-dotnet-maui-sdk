@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Maui.Hosting;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -19,6 +20,14 @@ public static class MauiAppBuilderExtensions
         builder.Services.AddKlaviyoCore(static () => new PlatformKlaviyoBridge());
         builder.Services.TryAddSingleton<IKlaviyoPush, PlatformKlaviyoPush>();
         builder.Services.TryAddSingleton<IKlaviyoDeepLinks, PlatformKlaviyoDeepLinks>();
+        builder.Services.TryAddSingleton<IKlaviyoInAppForms>(services => new KlaviyoInAppForms(
+            new PlatformKlaviyoInAppForms(),
+            () =>
+            {
+                if (services.GetRequiredService<IKlaviyoClient>() is not KlaviyoClient client)
+                    throw new InvalidOperationException("In-App Forms requires the Klaviyo SDK client registered by UseKlaviyo.");
+                client.EnsureInitializedForForms();
+            }));
         return builder;
     }
 

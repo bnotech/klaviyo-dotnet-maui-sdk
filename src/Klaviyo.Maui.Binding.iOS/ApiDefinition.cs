@@ -5,6 +5,34 @@ using UserNotifications;
 
 namespace Klaviyo.Maui.Binding.iOS;
 
+delegate void FormsLifecycleCallback(int kind, string id, string name, [NullAllowed] string buttonLabel, [NullAllowed] string url);
+
+[BaseType(typeof(NSObject), Name = "KlaviyoMauiFormsTokenRequest"), Internal, DisableDefaultCtor]
+interface NativeFormsTokenRequest
+{
+    [Export("setCancellationHandler:")]
+    void SetCancellationHandler(Action handler);
+
+    [Export("complete:")]
+    void Complete([NullAllowed] string token);
+}
+
+[BaseType(typeof(NSObject), Name = "KlaviyoMauiNativeFormsBridge"), Internal, DisableDefaultCtor]
+interface NativeKlaviyoFormsBridge
+{
+    [Static, Export("registerWithDefault:seconds:")]
+    void Register(bool useDefault, int seconds);
+
+    [Static, Export("unregister")]
+    void Unregister();
+
+    [Static, Export("setTokenProvider:")]
+    void SetTokenProvider([NullAllowed] Action<NativeFormsTokenRequest> provider);
+
+    [Static, Export("setLifecycleHandler:")]
+    void SetLifecycleHandler([NullAllowed] FormsLifecycleCallback handler);
+}
+
 [BaseType(typeof(NSObject), Name = "KlaviyoMauiNativeBridge")]
 [Internal]
 [DisableDefaultCtor]

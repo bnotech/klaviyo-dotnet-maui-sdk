@@ -1,4 +1,7 @@
 <metadata>
   <attr path="/api/package[@name='com.bnotech.klaviyo.interop']/class[@name='KlaviyoBridge']" name="visibility">internal</attr>
   <remove-node path="/api/package[@name='com.bnotech.klaviyo.interop']/class[@name='KlaviyoBridge']/field[@name='INSTANCE']" />
+  <attr path="/api/package[@name='com.bnotech.klaviyo.interop']/class[@name='KlaviyoFormsBridge']" name="visibility">internal</attr>
+  <remove-node path="/api/package[@name='com.bnotech.klaviyo.interop']/class[@name='KlaviyoFormsBridge']/field[@name='INSTANCE']" />
+  <attr path="/api/package[@name='com.bnotech.klaviyo.interop']/interface[starts-with(@name,'Forms')]" name="visibility">internal</attr>
 </metadata>
