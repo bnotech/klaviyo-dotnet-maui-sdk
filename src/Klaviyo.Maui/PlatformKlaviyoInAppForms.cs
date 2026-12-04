@@ -25,24 +25,4 @@ internal sealed partial class PlatformKlaviyoInAppForms : IPlatformKlaviyoInAppF
         else
             handler(formEvent);
     }
-
-    private static async Task CompleteTokenAsync(Func<CancellationToken, Task<string>> provider,
-        CancellationToken cancellation, Action<string?> complete)
-    {
-        string? token = null;
-        try
-        {
-            token = await provider(cancellation).ConfigureAwait(false);
-            cancellation.ThrowIfCancellationRequested();
-        }
-        catch (OperationCanceledException)
-        {
-            token = null;
-        }
-        catch (Exception)
-        {
-            Trace.TraceError("The Klaviyo token provider failed.");
-        }
-        complete(token);
-    }
 }

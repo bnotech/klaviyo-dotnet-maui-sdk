@@ -38,11 +38,15 @@ public class InAppFormsTests
     {
         var (forms, bridge) = Create();
         forms.RegisterTokenProvider(_ => Task.FromResult("token"));
-        Assert.Equal("token", await bridge.Provider!(default));
+        Assert.Equal(new FormsTokenResult("token", FormsTokenFailure.None), await Request(bridge.Provider!));
         forms.RegisterTokenProvider(_ => throw new InvalidOperationException());
-        await Assert.ThrowsAsync<InvalidOperationException>(() => bridge.Provider!(default));
+        Assert.Equal(FormsTokenFailure.Unavailable, (await Request(bridge.Provider!)).Failure);
         forms.RegisterTokenProvider(_ => Task.FromResult(" "));
-        await Assert.ThrowsAsync<InvalidOperationException>(() => bridge.Provider!(default));
+        Assert.Equal(FormsTokenFailure.Unavailable, (await Request(bridge.Provider!)).Failure);
+        forms.RegisterTokenProvider(_ => throw new HttpRequestException(HttpRequestError.NameResolutionError, "private URL"));
+        Assert.Equal(new FormsTokenResult(null, FormsTokenFailure.Connectivity), await Request(bridge.Provider!));
+        forms.RegisterTokenProvider(_ => throw new HttpRequestException(HttpRequestError.SecureConnectionError, "private URL"));
+        Assert.Equal(FormsTokenFailure.Unavailable, (await Request(bridge.Provider!)).Failure);
 
         using var cancellation = new CancellationTokenSource();
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -52,10 +56,10 @@ public class InAppFormsTests
             await Task.Delay(Timeout.Infinite, token);
             return "unreachable";
         });
-        var request = bridge.Provider!(cancellation.Token);
+        var request = Request(bridge.Provider!, cancellation.Token);
         await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
         cancellation.Cancel();
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => request);
+        Assert.Equal(FormsTokenFailure.Cancelled, (await request).Failure);
     }
 
     [Fact]
@@ -65,16 +69,43 @@ public class InAppFormsTests
         var result = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
         forms.RegisterTokenProvider(_ => result.Task);
         var previous = bridge.Provider!;
-        var pending = previous(default);
+        var pending = Request(previous);
         forms.RegisterTokenProvider(_ => Task.FromResult("fresh"));
         result.SetResult("stale");
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => pending);
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => previous(default));
+        Assert.Equal(FormsTokenFailure.Cancelled, (await pending).Failure);
+        Assert.Equal(FormsTokenFailure.Cancelled, (await Request(previous)).Failure);
         var current = bridge.Provider!;
-        Assert.Equal("fresh", await current(default));
+        Assert.Equal("fresh", (await Request(current)).Token);
         forms.UnregisterTokenProvider();
         Assert.Null(bridge.Provider);
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => current(default));
+        Assert.Equal(FormsTokenFailure.Cancelled, (await Request(current)).Failure);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task OldTokenCannotReachNativeWhileItsRegistrationIsBeingChanged(bool replace)
+    {
+        var (forms, bridge) = Create();
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var result = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        forms.RegisterTokenProvider(_ =>
+        {
+            started.SetResult();
+            return result.Task;
+        });
+        var pending = Request(bridge.Provider!);
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        bridge.ChangingProvider = () =>
+        {
+            result.SetResult("stale");
+            Assert.Equal(new FormsTokenResult(null, FormsTokenFailure.Cancelled),
+                pending.WaitAsync(TimeSpan.FromSeconds(5)).GetAwaiter().GetResult());
+        };
+        if (replace)
+            forms.RegisterTokenProvider(_ => Task.FromResult("fresh"));
+        else
+            forms.UnregisterTokenProvider();
     }
 
     [Fact]
@@ -111,17 +142,30 @@ public class InAppFormsTests
         }), bridge);
     }
 
+    private static async Task<FormsTokenResult> Request(
+        Func<CancellationToken, Action<FormsTokenResult>, Task> provider, CancellationToken cancellation = default)
+    {
+        var results = new List<FormsTokenResult>();
+        await provider(cancellation, results.Add).WaitAsync(TimeSpan.FromSeconds(5));
+        return Assert.Single(results);
+    }
+
     private sealed class Bridge : IPlatformKlaviyoInAppForms
     {
         public bool Initialized { get; set; } = true;
         public bool Unregistered { get; private set; }
         public List<int?> Timeouts { get; } = [];
-        public Func<CancellationToken, Task<string>>? Provider { get; private set; }
+        public Func<CancellationToken, Action<FormsTokenResult>, Task>? Provider { get; private set; }
+        public Action? ChangingProvider { get; set; }
         public Action<KlaviyoFormLifecycleEvent>? Handler { get; private set; }
         public void EnsureMainThread() { }
         public void Register(int? seconds) => Timeouts.Add(seconds);
         public void Unregister() => Unregistered = true;
-        public void SetTokenProvider(Func<CancellationToken, Task<string>>? provider) => Provider = provider;
+        public void SetTokenProvider(Func<CancellationToken, Action<FormsTokenResult>, Task>? provider)
+        {
+            ChangingProvider?.Invoke();
+            Provider = provider;
+        }
         public void SetLifecycleHandler(Action<KlaviyoFormLifecycleEvent>? handler) => Handler = handler;
     }
 }

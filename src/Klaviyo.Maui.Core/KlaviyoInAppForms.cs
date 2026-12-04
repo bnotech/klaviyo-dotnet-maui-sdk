@@ -7,13 +7,18 @@ internal interface IPlatformKlaviyoInAppForms
     void EnsureMainThread();
     void Register(int? seconds);
     void Unregister();
-    void SetTokenProvider(Func<CancellationToken, Task<string>>? provider);
+    void SetTokenProvider(Func<CancellationToken, Action<FormsTokenResult>, Task>? provider);
     void SetLifecycleHandler(Action<KlaviyoFormLifecycleEvent>? handler);
 }
+
+internal enum FormsTokenFailure { None, Unavailable, Connectivity, Cancelled }
+
+internal readonly record struct FormsTokenResult(string? Token, FormsTokenFailure Failure);
 
 internal sealed class KlaviyoInAppForms(IPlatformKlaviyoInAppForms bridge, Action ensureInitialized)
     : IKlaviyoInAppForms
 {
+    private readonly object tokenGate = new();
     private CancellationTokenSource? tokenLifetime;
     private Action<KlaviyoFormLifecycleEvent>? lifecycleCallback;
 
@@ -43,15 +48,15 @@ internal sealed class KlaviyoInAppForms(IPlatformKlaviyoInAppForms bridge, Actio
         EnsureReady();
         var next = new CancellationTokenSource();
         var lifetime = next.Token;
-        bridge.SetTokenProvider(cancellation => RequestTokenAsync(provider, lifetime, cancellation));
         ReplaceTokenLifetime(next);
+        bridge.SetTokenProvider((cancellation, complete) => CompleteTokenAsync(provider, lifetime, cancellation, complete));
     }
 
     public void UnregisterTokenProvider()
     {
         EnsureReady();
-        bridge.SetTokenProvider(null);
         ReplaceTokenLifetime(null);
+        bridge.SetTokenProvider(null);
     }
 
     public void RegisterLifecycleHandler(Action<KlaviyoFormLifecycleEvent> handler)
@@ -90,10 +95,13 @@ internal sealed class KlaviyoInAppForms(IPlatformKlaviyoInAppForms bridge, Actio
 
     private void ReplaceTokenLifetime(CancellationTokenSource? next)
     {
-        var previous = tokenLifetime;
-        tokenLifetime = next;
-        if (previous is not null)
-            _ = CancelProviderAsync(previous);
+        lock (tokenGate)
+        {
+            var previous = tokenLifetime;
+            tokenLifetime = next;
+            if (previous is not null)
+                _ = CancelProviderAsync(previous);
+        }
     }
 
     private static async Task CancelProviderAsync(CancellationTokenSource source)
@@ -122,5 +130,36 @@ internal sealed class KlaviyoInAppForms(IPlatformKlaviyoInAppForms bridge, Actio
         return !string.IsNullOrWhiteSpace(result)
             ? result
             : throw new InvalidOperationException("The Klaviyo token provider returned an empty token.");
+    }
+
+    private async Task CompleteTokenAsync(Func<CancellationToken, Task<string>> provider,
+        CancellationToken lifetime, CancellationToken cancellation, Action<FormsTokenResult> complete)
+    {
+        FormsTokenResult result;
+        try
+        {
+            result = new(await RequestTokenAsync(provider, lifetime, cancellation).ConfigureAwait(false), FormsTokenFailure.None);
+        }
+        catch (OperationCanceledException)
+        {
+            result = new(null, FormsTokenFailure.Cancelled);
+        }
+        catch (HttpRequestException error) when (error.HttpRequestError is
+            HttpRequestError.NameResolutionError or HttpRequestError.ConnectionError)
+        {
+            result = new(null, FormsTokenFailure.Connectivity);
+        }
+        catch (Exception)
+        {
+            Trace.TraceError("The Klaviyo token provider failed.");
+            result = new(null, FormsTokenFailure.Unavailable);
+        }
+        // Swift applies provider changes asynchronously; serialize the actual native handoff with retirement.
+        lock (tokenGate)
+        {
+            if (lifetime.IsCancellationRequested || cancellation.IsCancellationRequested)
+                result = new(null, FormsTokenFailure.Cancelled);
+            complete(result);
+        }
     }
 }

@@ -8,9 +8,11 @@ import com.klaviyo.forms.registerForInAppForms
 import com.klaviyo.forms.registerFormLifecycleHandler
 import com.klaviyo.forms.unregisterFromInAppForms
 import com.klaviyo.forms.unregisterFormLifecycleHandler
+import java.net.SocketException
+import java.util.concurrent.CancellationException
 
 fun interface FormsTokenCompletion {
-    fun complete(token: String?)
+    fun complete(token: String?, failure: Int)
 }
 
 fun interface FormsTokenProvider {
@@ -39,9 +41,16 @@ object KlaviyoFormsBridge {
             Klaviyo.unregisterAuthTokenProvider()
         } else {
             Klaviyo.registerAuthTokenProvider(AuthTokenProvider { callback ->
-                provider.request { token ->
-                    if (token != null) callback.onSuccess(token)
-                    else callback.onFailure(IllegalStateException("Klaviyo token request did not succeed."))
+                provider.request { token, failure ->
+                    if (token != null) {
+                        callback.onSuccess(token)
+                    } else {
+                        callback.onFailure(when (failure) {
+                            2 -> SocketException("Klaviyo token endpoint is unreachable.")
+                            3 -> CancellationException("Klaviyo token request was cancelled.")
+                            else -> IllegalStateException("Klaviyo token request did not succeed.")
+                        })
+                    }
                 }
             })
         }

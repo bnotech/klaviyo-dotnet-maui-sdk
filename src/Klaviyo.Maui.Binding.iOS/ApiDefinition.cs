@@ -13,8 +13,8 @@ interface NativeFormsTokenRequest
     [Export("setCancellationHandler:")]
     void SetCancellationHandler(Action handler);
 
-    [Export("complete:")]
-    void Complete([NullAllowed] string token);
+    [Export("complete:failure:")]
+    void Complete([NullAllowed] string token, int failure);
 }
 
 [BaseType(typeof(NSObject), Name = "KlaviyoMauiNativeFormsBridge"), Internal, DisableDefaultCtor]

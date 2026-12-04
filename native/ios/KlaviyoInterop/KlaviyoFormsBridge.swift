@@ -2,11 +2,16 @@ import Foundation
 import KlaviyoForms
 import KlaviyoSwift
 
+fileprivate enum FormsTokenOutcome: Sendable {
+    case token(String)
+    case failure(Int32)
+}
+
 @objc(KlaviyoMauiFormsTokenRequest)
 public final class KlaviyoFormsTokenRequest: NSObject {
-    private let continuation: AsyncStream<String>.Continuation
+    private let continuation: AsyncStream<FormsTokenOutcome>.Continuation
 
-    fileprivate init(_ continuation: AsyncStream<String>.Continuation) {
+    fileprivate init(_ continuation: AsyncStream<FormsTokenOutcome>.Continuation) {
         self.continuation = continuation
     }
 
@@ -17,9 +22,9 @@ public final class KlaviyoFormsTokenRequest: NSObject {
         }
     }
 
-    @objc(complete:)
-    public func complete(_ token: String?) {
-        if let token { continuation.yield(token) }
+    @objc(complete:failure:)
+    public func complete(_ token: String?, failure: Int32) {
+        continuation.yield(token.map(FormsTokenOutcome.token) ?? .failure(failure))
         continuation.finish()
     }
 }
@@ -53,13 +58,17 @@ public final class KlaviyoFormsBridge: NSObject {
         }
         KlaviyoSDK().registerAuthTokenProvider {
             try Task.checkCancellation()
-            let (stream, continuation) = AsyncStream<String>.makeStream(bufferingPolicy: .bufferingOldest(1))
+            let (stream, continuation) = AsyncStream<FormsTokenOutcome>.makeStream(bufferingPolicy: .bufferingOldest(1))
             provider(KlaviyoFormsTokenRequest(continuation))
             var iterator = stream.makeAsyncIterator()
-            let token = await iterator.next()
+            let outcome = await iterator.next()
             try Task.checkCancellation()
-            guard let token else { throw TokenError.unavailable }
-            return token
+            switch outcome {
+            case .token(let token): return token
+            case .failure(2): throw URLError(.notConnectedToInternet)
+            case .failure(3): throw CancellationError()
+            default: throw TokenError.unavailable
+            }
         }
     }
 

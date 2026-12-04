@@ -34,6 +34,8 @@ forms.Register();
 
 Your provider should use your app's authenticated HTTPS session to obtain a fresh Klaviyo JWT on each call. The backend must enforce authorization, derive identity from the authenticated session (not an arbitrary client-supplied profile ID), and issue the Klaviyo token with the matching profile identifier and account configuration. Return only the token to the SDK; propagate acquisition failures and honor cancellation. Do not log tokens, profile data, or sensitive CTA URLs. The provider can run off the UI thread. Native Klaviyo owns token caching and refresh.
 
+Let DNS and connection failures from `HttpClient` propagate as `HttpRequestException` so the native SDK can apply its reconnect policy. The bridge sends only a failure category, not the exception message or URL.
+
 At logout or before switching users, first call `forms.UnregisterTokenProvider()` on the UI thread, then `client.ResetProfile()` and change the app session. Identify the new profile and register a new provider only when its authenticated session is ready. This prevents a provider tied to the old session from being reused for the new user. Provider replacement/removal cancels requests at the MAUI layer; iOS also forwards native task cancellation. The pinned Android callback API cannot notify the host when it abandons an individual fetch; use a bounded timeout in your backend client. iOS applies provider changes asynchronously in call order; Android applies them synchronously.
 
 ## Verify on a test account
