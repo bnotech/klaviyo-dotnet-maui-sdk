@@ -9,6 +9,8 @@ import com.klaviyo.analytics.model.EventMetric
 import com.klaviyo.analytics.model.Profile
 import com.klaviyo.analytics.model.ProfileKey
 import com.klaviyo.analytics.model.Subscription
+import com.klaviyo.location.registerGeofencing
+import com.klaviyo.location.unregisterGeofencing
 import com.klaviyo.pushFcm.KlaviyoNotification
 import com.klaviyo.pushFcm.KlaviyoRemoteMessage.isKlaviyoMessage
 import com.klaviyo.pushFcm.KlaviyoRemoteMessage.isKlaviyoNotification
@@ -18,6 +20,9 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 object KlaviyoBridge {
+    @JvmStatic fun registerGeofencing() { Klaviyo.registerGeofencing() }
+    @JvmStatic fun unregisterGeofencing() { Klaviyo.unregisterGeofencing() }
+
     @JvmStatic fun registerDeepLinkHandler(handler: LinkCallback) {
         Klaviyo.registerDeepLinkHandler { handler.onLink(it.toString()) }
     }

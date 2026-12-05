@@ -1,6 +1,6 @@
 # Klaviyo for .NET MAUI
 
-Integrates Klaviyo Swift 5.6.0 and Android 4.6.0 into .NET MAUI 10 apps. It supports profile identity and attributes, custom events, list subscription requests, [push notifications and deep links](docs/push-and-deep-links.md), and opt-in [In-App Forms](docs/in-app-forms.md). Geofencing is not yet integrated.
+Integrates Klaviyo Swift 5.6.0 and Android 4.6.0 into .NET MAUI 10 apps. It supports profile identity and attributes, custom events, list subscription requests, [push notifications and deep links](docs/push-and-deep-links.md), and opt-in [In-App Forms](docs/in-app-forms.md) and [geofencing](docs/geofencing.md).
 
 ## Get started
 
@@ -41,6 +41,8 @@ Property maps accept strings, booleans, integers within the signed 64-bit range,
 Subscriptions apply to the currently tracked profile. Email requires an email address; SMS and WhatsApp require a phone number. Only request channels and consent types your user actually chose. `AllAvailableMarketing` deliberately requests the native broad marketing default, not an unsubscribe or consent-status query. Native code handles validation, queueing, retries and delivery. A returned call does not prove that the request was queued or accepted by Klaviyo.
 
 Neither `UseKlaviyo` nor `Initialize` prompts for notification permission. Automatic callback forwarding is opt-in; see the [push guide](docs/push-and-deep-links.md) before enabling it in an app with its own delegates or messaging service.
+
+Geofencing also requires an explicit opt-in, precise background location permission, and regions configured in your Klaviyo account. Follow the [geofencing guide](docs/geofencing.md) for platform setup, early launch and logout.
 
 ## Try the sample
 

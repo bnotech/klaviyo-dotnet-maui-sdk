@@ -7,12 +7,14 @@ namespace Klaviyo.Maui.Sample;
 internal static class MauiProgram
 {
     private static IKlaviyoDeepLinks links = null!;
+    private static SampleGeofencing geofencing = null!;
     private static readonly Queue<Uri> pendingRoutes = new();
     private static Action<Uri>? showRoute;
 
     internal static MauiApp CreateMauiApp()
     {
         var builder = MauiApp.CreateBuilder().UseMauiApp<App>().UseKlaviyo();
+        builder.Services.AddSingleton<SampleGeofencing>();
 #if IOS
         builder.ConfigureLifecycleEvents(events => events.AddiOS(ios => ios
             .SceneWillConnect((_, _, options) =>
@@ -33,8 +35,11 @@ internal static class MauiProgram
         var app = builder.Build();
         links = app.Services.GetRequiredService<IKlaviyoDeepLinks>();
         links.SetHandler(Route);
+        geofencing = app.Services.GetRequiredService<SampleGeofencing>();
         return app;
     }
+
+    internal static void RestoreGeofencingAtLaunch() => geofencing.RestoreAtLaunch();
 
 #if IOS
     private static bool TryHandleActivity(Foundation.NSUserActivity activity) =>
@@ -70,7 +75,11 @@ internal static class MauiProgram
     }
 }
 
-internal sealed class App(IKlaviyoClient client, IKlaviyoInAppForms forms) : Application
+internal sealed class App(IKlaviyoClient client, IKlaviyoInAppForms forms, SampleGeofencing geofencing
+#if IOS
+    , IKlaviyoIosGeofencingDiagnostics geofenceDiagnostics
+#endif
+    ) : Application
 {
     protected override Window CreateWindow(IActivationState? activationState)
     {
@@ -88,6 +97,45 @@ internal sealed class App(IKlaviyoClient client, IKlaviyoInAppForms forms) : App
         var enableForms = new Button { Text = "Enable In-App Forms", IsEnabled = false };
         var disableForms = new Button { Text = "Disable In-App Forms", IsEnabled = false };
         var formsStatus = new Label { Text = "Forms are off." };
+        var foregroundLocation = new Button { Text = "Request precise location" };
+        var backgroundLocation = new Button { Text = "Request background location" };
+        var enableGeofencing = new Button { Text = "Enable Klaviyo geofencing", IsEnabled = false };
+        var disableGeofencing = new Button { Text = "Disable Klaviyo geofencing", IsEnabled = false };
+        var geofencingStatus = new Label { Text = geofencing.LaunchStatus ?? "No geofencing request submitted." };
+#if IOS
+        var inspectGeofences = new Button { Text = "Read monitored geofences (iOS diagnostics)", IsEnabled = false };
+        inspectGeofences.Clicked += async (_, _) =>
+        {
+            try
+            {
+                var regions = await geofenceDiagnostics.GetCurrentGeofencesAsync();
+                geofencingStatus.Text = regions.Count == 0 ? "Native diagnostic snapshot: no monitored regions."
+                    : string.Join("\n", regions.Select(region => FormattableString.Invariant(
+                        $"{region.Identifier}: {region.Latitude}, {region.Longitude}; {region.RadiusMeters} m")));
+            }
+            catch (InvalidOperationException)
+            {
+                geofencingStatus.Text = "Enable Klaviyo geofencing before querying iOS diagnostics.";
+            }
+            catch (Exception error)
+            {
+                geofencingStatus.Text = $"Diagnostic query failed ({error.GetType().Name}).";
+            }
+        };
+#endif
+        foregroundLocation.Clicked += async (_, _) => await RequestLocationAsync(background: false);
+        backgroundLocation.Clicked += async (_, _) => await RequestLocationAsync(background: true);
+        enableGeofencing.Clicked += (_, _) => Run(() =>
+        {
+            geofencingStatus.Text = geofencing.Enable() ?
+                "Native geofencing registration requested; monitoring is not confirmed." :
+                "Grant precise background location before enabling geofencing.";
+        }, "Geofencing preference checked.");
+        disableGeofencing.Clicked += (_, _) => Run(() =>
+        {
+            geofencingStatus.Text = geofencing.Disable() ?
+                "Opt-in cleared; native unregistration requested." : "Geofencing is not opted in.";
+        }, "Geofencing opt-in disabled.");
         permission.Clicked += async (_, _) =>
         {
 #if IOS
@@ -111,13 +159,27 @@ internal sealed class App(IKlaviyoClient client, IKlaviyoInAppForms forms) : App
 
         initialize.Clicked += (_, _) => Run(() =>
         {
-            client.Initialize(siteId.Text ?? "");
+            geofencing.Initialize(siteId.Text ?? "");
+            ShowInitialized();
+        }, "Native initialization call returned.");
+        if (geofencing.SiteId is { } restoredId)
+        {
+            siteId.Text = restoredId;
+            ShowInitialized();
+        }
+
+        void ShowInitialized()
+        {
             siteId.IsEnabled = false;
             initialize.IsEnabled = false;
             permission.IsEnabled = true;
             enableForms.IsEnabled = true;
             identify.IsEnabled = update.IsEnabled = track.IsEnabled = reset.IsEnabled = subscribe.IsEnabled = true;
-        }, "Native initialization call returned.");
+            enableGeofencing.IsEnabled = disableGeofencing.IsEnabled = true;
+#if IOS
+            inspectGeofences.IsEnabled = true;
+#endif
+        }
         identify.Clicked += (_, _) => Submit(() => client.IdentifyProfile(new() { Email = email.Text ?? "" }));
         update.Clicked += (_, _) => Submit(() => client.UpdateProfile(new() { FirstName = "Sample" }));
         track.Clicked += (_, _) => Submit(() => client.TrackEvent(new KlaviyoEvent("MAUI Interop Smoke Test")
@@ -125,7 +187,18 @@ internal sealed class App(IKlaviyoClient client, IKlaviyoInAppForms forms) : App
             UniqueId = Guid.NewGuid().ToString(),
             Properties = new Dictionary<string, object?> { ["from_sample"] = true, ["quantity"] = 1 }
         }));
-        reset.Clicked += (_, _) => Submit(client.ResetProfile);
+        reset.Clicked += (_, _) => Submit(() =>
+        {
+            try
+            {
+                geofencing.Disable();
+                geofencingStatus.Text = "Geofencing opt-in cleared.";
+            }
+            finally
+            {
+                client.ResetProfile();
+            }
+        });
         enableForms.Clicked += (_, _) => Run(() =>
         {
             forms.RegisterLifecycleHandler(formEvent => formsStatus.Text = formEvent switch
@@ -160,7 +233,13 @@ internal sealed class App(IKlaviyoClient client, IKlaviyoInAppForms forms) : App
                     Padding = 24,
                     Spacing = 12,
                     Children = { new Label { Text = "Use disposable test data only." }, siteId, initialize, permission, email,
-                        identify, update, track, reset, listId, subscribe, status, enableForms, disableForms, formsStatus }
+                        identify, update, track, reset, listId, subscribe, status, enableForms, disableForms, formsStatus,
+                        new Label { Text = "Test location access separately, then explicitly enable geofencing." },
+                        foregroundLocation, backgroundLocation, enableGeofencing, disableGeofencing, geofencingStatus
+#if IOS
+                        , inspectGeofences
+#endif
+                    }
                 }
             }
         });
@@ -170,8 +249,37 @@ internal sealed class App(IKlaviyoClient client, IKlaviyoInAppForms forms) : App
                 ? "Product route delivered to app navigation."
                 : "Klaviyo destination received; not an app route.";
         });
+        window.Activated += (_, _) =>
+        {
+            try
+            {
+                if (geofencing.ApplySavedOptIn() is { } outcome)
+                    geofencingStatus.Text = outcome;
+            }
+            catch (Exception error)
+            {
+                geofencingStatus.Text = $"Geofencing update failed ({error.GetType().Name}).";
+            }
+        };
         window.Destroying += (_, _) => MauiProgram.SetNavigation(null);
         return window;
+
+        async Task RequestLocationAsync(bool background)
+        {
+            foregroundLocation.IsEnabled = backgroundLocation.IsEnabled = false;
+            try
+            {
+                geofencingStatus.Text = await SampleGeofencing.RequestLocationAsync(background);
+            }
+            catch (Exception error)
+            {
+                geofencingStatus.Text = $"Permission request failed ({error.GetType().Name}).";
+            }
+            finally
+            {
+                foregroundLocation.IsEnabled = backgroundLocation.IsEnabled = true;
+            }
+        }
 
         void Submit(Action operation) => Run(operation, "Native call returned; queue acceptance and delivery are not confirmed.");
 

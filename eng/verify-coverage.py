@@ -23,6 +23,19 @@ HOST_PATHS = {
     ("android", "forms", "forms.targeting-and-setup"),
     ("android", "forms", "forms.personalized-authentication"),
     ("android", "forms", "forms.webview-compatibility"),
+    ("ios", "KlaviyoLocation", "geofencing.plist-usage-descriptions-and-background-modes"),
+    ("ios", "KlaviyoLocation", "geofencing.location-authorization"),
+    ("ios", "KlaviyoLocation", "geofencing.early-launch"),
+    ("android", "location", "geofencing.runtime-permissions"),
+    ("android", "location", "geofencing.account-and-module"),
+    ("android", "location", "geofencing.reboot-opt-in"),
+}
+GEOFENCING_APIS = {
+    ("ios", "KlaviyoLocation", "KlaviyoSDK.registerGeofencing()"),
+    ("ios", "KlaviyoLocation", "KlaviyoSDK.unregisterGeofencing()"),
+    ("ios", "KlaviyoLocation", "KlaviyoSDK.getCurrentGeofences()"),
+    ("android", "location", "registerGeofencing()"),
+    ("android", "location", "unregisterGeofencing()"),
 }
 FIELDS = {"platform", "version", "module", "upstreamRef", "nativeSurface", "kind",
           "status", "mauiSurface", "evidence"}
@@ -35,7 +48,7 @@ def nonblank(value):
 def verify(rows: list[dict], require_verified: bool = False) -> list[str]:
     if not isinstance(rows, list):
         return ["inventory must be an array"]
-    errors, seen, modules, host_paths = [], set(), set(), set()
+    errors, seen, modules, host_paths, apis = [], set(), set(), set(), set()
     for i, row in enumerate(rows, 1):
         if not isinstance(row, dict) or not FIELDS <= row.keys():
             errors.append(f"row {i}: missing fields")
@@ -59,6 +72,8 @@ def verify(rows: list[dict], require_verified: bool = False) -> list[str]:
             errors.append(f"{name}: invalid kind")
         elif row["kind"] == "host-setup":
             host_paths.add(key)
+        else:
+            apis.add(key)
         status = row["status"]
         evidence = row["evidence"]
         if not isinstance(evidence, list) or not all(map(nonblank, evidence)):
@@ -75,6 +90,8 @@ def verify(rows: list[dict], require_verified: bool = False) -> list[str]:
                 errors.append(f"{platform}/{module}: missing module")
     for key in sorted(HOST_PATHS - host_paths):
         errors.append(f"{'/'.join(key)}: missing host setup")
+    for key in sorted(GEOFENCING_APIS - apis):
+        errors.append(f"{'/'.join(key)}: missing API")
     return errors
 
 

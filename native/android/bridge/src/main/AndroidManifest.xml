@@ -5,5 +5,9 @@
         <service android:name="com.klaviyo.pushFcm.KlaviyoPushService"
                  android:enabled="false" android:exported="false"
                  tools:node="merge" />
+        <!-- The upstream receiver restores cached regions without checking app opt-in. -->
+        <receiver android:name="com.klaviyo.location.KlaviyoLocationBootReceiver"
+                  android:enabled="false" android:exported="false"
+                  tools:node="merge" />
     </application>
 </manifest>

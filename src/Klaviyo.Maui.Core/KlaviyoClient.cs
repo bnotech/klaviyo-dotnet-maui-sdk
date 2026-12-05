@@ -139,6 +139,15 @@ internal sealed class KlaviyoClient(IPlatformKlaviyoBridge bridge) : IKlaviyoCli
             }
     }
 
+    internal void EnsureInitializedForGeofencing()
+    {
+        lock (gate)
+        {
+            if (initializedSiteId is null)
+                throw new InvalidOperationException("Initialize Klaviyo before using geofencing.");
+        }
+    }
+
     private void EnsureInitialized()
     {
         if (initializedSiteId is null)
