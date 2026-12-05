@@ -1,6 +1,6 @@
 # Klaviyo for .NET MAUI
 
-Integrates Klaviyo Swift 5.6.0 and Android 4.6.0 into .NET MAUI 10 apps. It supports profile identity and attributes, custom events, list subscription requests, and [push notifications and deep links](docs/push-and-deep-links.md). In-App Forms and geofencing are not yet integrated.
+Integrates Klaviyo Swift 5.6.0 and Android 4.6.0 into .NET MAUI 10 apps. It supports profile identity and attributes, custom events, list subscription requests, [push notifications and deep links](docs/push-and-deep-links.md), and opt-in [In-App Forms](docs/in-app-forms.md). Geofencing is not yet integrated.
 
 ## Get started
 

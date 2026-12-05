@@ -128,6 +128,15 @@ internal sealed class KlaviyoClient(IPlatformKlaviyoBridge bridge) : IKlaviyoCli
             EnsureInitialized();
             operation();
         }
+        }
+
+        internal void EnsureInitializedForForms()
+        {
+            lock (gate)
+            {
+                if (initializedSiteId is null)
+                    throw new InvalidOperationException("Initialize Klaviyo before configuring In-App Forms.");
+            }
     }
 
     private void EnsureInitialized()

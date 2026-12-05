@@ -55,5 +55,11 @@ if [[ "$platform" == ios ]]; then
     otool -L "$app/Klaviyo.Maui.Sample" |
         grep -F '@rpath/KlaviyoInterop.framework/KlaviyoInterop'
     test -f "$app/Frameworks/KlaviyoInterop.framework/PrivacyInfo.xcprivacy"
+    test -f "$app/Frameworks/KlaviyoInterop.framework/klaviyo-swift-sdk_KlaviyoForms.bundle/InAppFormsTemplate.html"
+else
+    apk="$(find bin/Release -type f -name '*-Signed.apk' -print -quit)"
+    test -n "$apk"
+    unzip -p "$apk" assets/InAppFormsTemplate.html >/dev/null
+    unzip -p "$apk" assets/klaviyo-js-bridge.js >/dev/null
 fi
 printf 'Release package consumer built: %s/bin/Release\n' "$consumer"
