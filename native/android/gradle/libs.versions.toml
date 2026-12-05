@@ -7,6 +7,7 @@ klaviyo = "4.6.0"
 klaviyo-analytics = { module = "com.github.klaviyo.klaviyo-android-sdk:analytics", version.ref = "klaviyo" }
 klaviyo-push-fcm = { module = "com.github.klaviyo.klaviyo-android-sdk:push-fcm", version.ref = "klaviyo" }
 klaviyo-forms = { module = "com.github.klaviyo.klaviyo-android-sdk:forms", version.ref = "klaviyo" }
+klaviyo-location = { module = "com.github.klaviyo.klaviyo-android-sdk:location", version.ref = "klaviyo" }
 
 [plugins]
 android-library = { id = "com.android.library", version.ref = "agp" }

@@ -1,5 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
   <uses-permission android:name="android.permission.INTERNET" />
+  <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+  <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+  <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
   <application>
     <meta-data android:name="com.klaviyo.push.automatic_push_token_forwarding" android:value="false" />
     <meta-data android:name="com.klaviyo.push.automatic_push_open_tracking" android:value="false" />

@@ -15,7 +15,10 @@ public sealed class AppDelegate : MauiUIApplicationDelegate
     public override bool FinishedLaunching(UIApplication application, NSDictionary? launchOptions)
     {
         UNUserNotificationCenter.Current.Delegate = notifications;
-        return base.FinishedLaunching(application, launchOptions);
+        var launched = base.FinishedLaunching(application, launchOptions);
+        if (launched)
+            MauiProgram.RestoreGeofencingAtLaunch();
+        return launched;
     }
 
     [Export("application:didRegisterForRemoteNotificationsWithDeviceToken:")]

@@ -5,6 +5,35 @@ using UserNotifications;
 
 namespace Klaviyo.Maui.Binding.iOS;
 
+[BaseType(typeof(NSObject), Name = "KlaviyoMauiGeofenceRegion"), Internal, DisableDefaultCtor]
+interface NativeKlaviyoGeofenceRegion
+{
+    [Export("identifier")]
+    string Identifier { get; }
+
+    [Export("latitude")]
+    double Latitude { get; }
+
+    [Export("longitude")]
+    double Longitude { get; }
+
+    [Export("radiusMeters")]
+    double RadiusMeters { get; }
+}
+
+[BaseType(typeof(NSObject), Name = "KlaviyoMauiNativeGeofencingBridge"), Internal, DisableDefaultCtor]
+interface NativeKlaviyoGeofencingBridge
+{
+    [Static, Export("register")]
+    void Register();
+
+    [Static, Export("unregister")]
+    void Unregister();
+
+    [Static, Export("getCurrentGeofencesWithCompletion:")]
+    void GetCurrentGeofences(Action<NativeKlaviyoGeofenceRegion[]> completion);
+}
+
 delegate void FormsLifecycleCallback(int kind, string id, string name, [NullAllowed] string buttonLabel, [NullAllowed] string url);
 
 [BaseType(typeof(NSObject), Name = "KlaviyoMauiFormsTokenRequest"), Internal, DisableDefaultCtor]

@@ -24,6 +24,8 @@ bash eng/verify-package.sh android
 
 The platform script packs the native binding, Core and MAUI packages into a **fresh local feed** and builds a copy of the consumer **outside the checkout** from only NuGet packages. Do not distribute or combine the single-platform facades these checks produce. Use the [release dry run](nuget-publishing.md) to build and verify the multi-target release facade and its exact-version dependencies.
 
+For geofencing, check the iOS `KlaviyoLocation` product and diagnostic SPI, and the Android `location` and `location-core` runtime dependencies. The Android consumer check uses `apkanalyzer` to verify the final APK retains the native transition receiver and initializer without enabling boot restoration. See the [geofencing guide](../geofencing.md) for separate device and account verification.
+
 Install the printed Release app on a disposable device/simulator and check cold start, initialization, identify and event. The UI confirms the managed/native call returned, not that the event was queued or delivered. Verify native enqueue and server delivery separately with an authorized Klaviyo test account. Do not store test IDs, profile data, or credentials in code or build logs. iOS device builds additionally need provisioning; the default script builds for a simulator.
 
 ## Upgrade one native platform at a time

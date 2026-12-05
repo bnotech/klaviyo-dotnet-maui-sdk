@@ -9,6 +9,14 @@
     </dict></array>
     <key>UIDeviceFamily</key>
     <array><integer>1</integer><integer>2</integer></array>
+    <key>NSLocationWhenInUseUsageDescription</key>
+    <string>Allow precise location while using this sample to test Klaviyo geofencing.</string>
+    <key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+    <string>Allow background location to test Klaviyo events when you enter or leave test regions.</string>
+    <key>NSLocationAlwaysUsageDescription</key>
+    <string>Allow background location to test Klaviyo events when you enter or leave test regions.</string>
+    <key>UIBackgroundModes</key>
+    <array><string>location</string></array>
     <key>UIApplicationSceneManifest</key>
     <dict>
       <key>UIApplicationSupportsMultipleScenes</key><false/>

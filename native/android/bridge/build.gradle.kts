@@ -23,5 +23,6 @@ dependencies {
     implementation(libs.klaviyo.analytics)
     implementation(libs.klaviyo.push.fcm)
     implementation(libs.klaviyo.forms)
+    implementation(libs.klaviyo.location)
     compileOnly("com.google.firebase:firebase-messaging:23.4.0")
 }

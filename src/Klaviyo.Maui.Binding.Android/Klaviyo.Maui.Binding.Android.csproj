@@ -25,6 +25,12 @@
                          Repository="https://jitpack.io" Bind="false" />
     <AndroidMavenLibrary Include="com.github.klaviyo.klaviyo-android-sdk:forms-core" Version="$(KlaviyoAndroidVersion)"
                          Repository="https://jitpack.io" Bind="false" />
+    <AndroidMavenLibrary Include="com.github.klaviyo.klaviyo-android-sdk:location" Version="$(KlaviyoAndroidVersion)"
+                         Repository="https://jitpack.io" Bind="false" />
+    <AndroidMavenLibrary Include="com.github.klaviyo.klaviyo-android-sdk:location-core" Version="$(KlaviyoAndroidVersion)"
+                         Repository="https://jitpack.io" Bind="false" />
+    <PackageReference Include="Xamarin.GooglePlayServices.Location" Version="121.3.0.7" />
+    <PackageReference Include="Xamarin.KotlinX.Coroutines.Play.Services" Version="1.10.2.1" />
     <PackageReference Include="Xamarin.AndroidX.AppCompat" Version="1.7.1.1" />
     <PackageReference Include="Xamarin.AndroidX.WebKit" Version="1.14.0.1" />
     <PackageReference Include="Xamarin.AndroidX.Lifecycle.ViewModelSavedState" Version="2.9.2.1" />

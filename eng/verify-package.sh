@@ -41,7 +41,7 @@ args+=("-p:KlaviyoConsumerVersion=$version")
 if [[ -n "$rid" ]]; then args+=("$rid"); fi
 
 sample=samples/Klaviyo.Maui.Sample
-cp "$sample/Klaviyo.Maui.Sample.csproj" "$sample/MauiProgram.cs" "$consumer"
+cp "$sample/Klaviyo.Maui.Sample.csproj" "$sample/"*.cs "$consumer"
 cp -R "$sample/Platforms" "$consumer"
 cp Directory.Packages.props global.json "$consumer"
 python3 eng/write-feed-config.py "$feed" "$consumer/NuGet.Config"
@@ -56,10 +56,22 @@ if [[ "$platform" == ios ]]; then
         grep -F '@rpath/KlaviyoInterop.framework/KlaviyoInterop'
     test -f "$app/Frameworks/KlaviyoInterop.framework/PrivacyInfo.xcprivacy"
     test -f "$app/Frameworks/KlaviyoInterop.framework/klaviyo-swift-sdk_KlaviyoForms.bundle/InAppFormsTemplate.html"
+    for key in NSLocationWhenInUseUsageDescription NSLocationAlwaysAndWhenInUseUsageDescription NSLocationAlwaysUsageDescription; do
+        test -n "$(plutil -extract "$key" raw -o - "$app/Info.plist")"
+    done
 else
     apk="$(find bin/Release -type f -name '*-Signed.apk' -print -quit)"
     test -n "$apk"
     unzip -p "$apk" assets/InAppFormsTemplate.html >/dev/null
     unzip -p "$apk" assets/klaviyo-js-bridge.js >/dev/null
+    sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+    analyzer="$sdk/cmdline-tools/latest/bin/apkanalyzer"
+    if [[ ! -x "$analyzer" ]]; then
+        analyzer="$(command -v apkanalyzer)" || {
+            printf 'Android SDK command-line tools (apkanalyzer) are required to inspect the APK manifest.\n' >&2
+            exit 1
+        }
+    fi
+    "$analyzer" manifest print "$apk" | python3 "$root/eng/verify-geofencing-manifest.py"
 fi
 printf 'Release package consumer built: %s/bin/Release\n' "$consumer"

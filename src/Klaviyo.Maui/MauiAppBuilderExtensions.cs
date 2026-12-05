@@ -28,6 +28,23 @@ public static class MauiAppBuilderExtensions
                     throw new InvalidOperationException("In-App Forms requires the Klaviyo SDK client registered by UseKlaviyo.");
                 client.EnsureInitializedForForms();
             }));
+#if IOS
+        const bool geofencingStopRequiresPriorRegistration = true;
+#else
+        const bool geofencingStopRequiresPriorRegistration = false;
+#endif
+        builder.Services.TryAddSingleton<KlaviyoGeofencing>(services => new KlaviyoGeofencing(
+            new PlatformKlaviyoGeofencing(), () =>
+            {
+                if (services.GetRequiredService<IKlaviyoClient>() is not KlaviyoClient client)
+                    throw new InvalidOperationException("Geofencing requires the Klaviyo SDK client registered by UseKlaviyo.");
+                client.EnsureInitializedForGeofencing();
+            }, geofencingStopRequiresPriorRegistration));
+        builder.Services.TryAddSingleton<IKlaviyoGeofencing>(services => services.GetRequiredService<KlaviyoGeofencing>());
+#if IOS
+        builder.Services.TryAddSingleton<IKlaviyoIosGeofencingDiagnostics>(services =>
+            new PlatformKlaviyoIosGeofencingDiagnostics(services.GetRequiredService<KlaviyoGeofencing>()));
+#endif
         return builder;
     }
 

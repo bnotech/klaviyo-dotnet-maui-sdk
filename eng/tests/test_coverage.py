@@ -32,5 +32,22 @@ class CoverageTests(unittest.TestCase):
         for problem in ("duplicate", "pinned", "evidence"):
             self.assertTrue(any(problem in e for e in errors), errors)
 
+    def test_geofencing_requires_platform_specific_surfaces(self):
+        for platform, surface in (
+                ("ios", "KlaviyoSDK.registerGeofencing()"),
+                ("ios", "KlaviyoSDK.unregisterGeofencing()"),
+                ("ios", "KlaviyoSDK.getCurrentGeofences()"),
+                ("ios", "geofencing.early-launch"),
+                ("ios", "geofencing.location-authorization"),
+                ("ios", "geofencing.plist-usage-descriptions-and-background-modes"),
+                ("android", "registerGeofencing()"),
+                ("android", "unregisterGeofencing()"),
+                ("android", "geofencing.runtime-permissions"),
+                ("android", "geofencing.account-and-module"),
+                ("android", "geofencing.reboot-opt-in")):
+            with self.subTest(platform=platform, surface=surface):
+                reduced = [r for r in self.rows if (r["platform"], r["nativeSurface"]) != (platform, surface)]
+                self.assertTrue(any(e.startswith(platform + "/") and surface in e for e in self.verify(reduced)))
+
     def test_strict_gate_names_unverified_rows(self):
         self.assertTrue(any("push.notification-extension" in e for e in self.verify(self.rows, True)))
