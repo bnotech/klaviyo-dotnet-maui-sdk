@@ -3,7 +3,10 @@ import xml.etree.ElementTree as ET
 
 
 def main():
-    manifest = ET.parse(sys.stdin).getroot()
+    try:
+        manifest = ET.parse(sys.stdin).getroot()
+    except ET.ParseError as error:
+        sys.exit(f"manifest is not well-formed XML: {error}")
     android = "{http://schemas.android.com/apk/res/android}"
     name = f"{android}name"
     permission_prefix = "android.permission."
