@@ -1,5 +1,10 @@
 # Klaviyo .NET MAUI SDK
 
+## Documentation and GitHub communication
+
+- Write all repository documentation in English, including new documents and edits to existing documents.
+- Write all future pull request descriptions, pull request comments, and pull request reviews in English.
+
 ## Architecture
 
 - This is an interop SDK for .NET MAUI 10 (iOS 15+, Android API 23+), pinned to Klaviyo Swift 5.6.0 and Android 4.6.0. It supports analytics, push notifications, deep links, and opt-in In-App Forms and geofencing.

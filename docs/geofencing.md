@@ -8,7 +8,9 @@ Klaviyo geofencing lets your app track when someone enters or exits regions conf
 - Install `Klaviyo.Maui` in a .NET MAUI 10 app targeting iOS 15+ or Android API 23+. The iOS package links `KlaviyoLocation` from Swift 5.6.0. The Android package includes Klaviyo 4.6.0 `location` and `location-core` plus their runtime dependencies. Do not install or initialize a second copy of the native SDK.
 - Plan a user-facing flow that explains why you need precise location in the background. Obtaining OS permission is not the same as opting in to Klaviyo geofencing.
 
-## 1. Configure location access
+## Setup
+
+### 1. Configure location access
 
 **iOS:** Add `NSLocationWhenInUseUsageDescription` and `NSLocationAlwaysAndWhenInUseUsageDescription` to your app's `Info.plist` with app-specific explanations. Also include `NSLocationAlwaysUsageDescription` if using .NET MAUI 10's `Permissions.LocationAlways`, which checks for the legacy key. Add `location` to `UIBackgroundModes` without replacing any existing modes. Ask for When In Use first and Always later from your foreground UI. Before registering, verify that Core Location reports `AuthorizedAlways` and `FullAccuracy`. If authorization is denied, downgraded, or approximate, do not request geofencing. Explain how the user can review their selection in Settings; do not prompt again at launch.
 
@@ -16,7 +18,7 @@ Klaviyo geofencing lets your app track when someone enters or exits regions conf
 
 Request foreground location first. Then, once precise location is granted, request background location separately on Android 10+ and direct the user to the app's location settings when the OS requires it. On Android 9 and earlier there is no separate background grant. Approximate or foreground-only permission does not activate geofencing on supported OS versions where background permission is separate. The [MAUI permissions guide](https://learn.microsoft.com/dotnet/maui/platform-integration/appmodel/permissions?view=net-maui-10.0) covers the permission APIs; check precise and background access separately where a single status does not distinguish them.
 
-## 2. Register after opt-in
+### 2. Register after opt-in
 
 Inject `IKlaviyoClient` and `IKlaviyoGeofencing`. After explicit app opt-in and the required permissions, initialize with the public Site ID, then call `Register()`.
 
@@ -31,11 +33,14 @@ When the app regains focus or returns from Settings, recheck permission. If acce
 
 **Android reboot:** The binding disables the native boot receiver because Android Klaviyo 4.6.0 can restore cached regions even after an app has called `Unregister()`. No restoration is requested at boot. Register on the next app launch only if the app still has valid opt-in and the required permissions. Do not re-enable the upstream receiver. This does not disable ordinary transition delivery after the app registers.
 
-## 3. Unregister and handle logout
+### 3. Unregister and handle logout
 
 When someone opts out or logs out of a profile that enabled geofencing, clear the saved opt-in first, then request `Unregister()` before resetting identity. `ResetProfile()` does not unregister geofencing. Avoid immediately toggling registration on and off: native operations are asynchronous, and a previously started sync or transition may still be in flight. The API has no completion signal for cleanup and cannot cancel events already queued or delivered. If the user wants to block location access at the OS level, explain how to revoke it in Settings.
 
-**iOS 5.6.0 limitation:** After a registration, `Unregister()` requests removal of current regions but does not detach Klaviyo's Core Location delegate. If iOS restores Always authorization with full accuracy in the same process, the pinned SDK can start monitoring again without another `Register()` call or a retained app opt-in. The wrapper cannot prevent that restart through the native API. For a strict iOS opt-out, keep the app's location access revoked in Settings; don't rely on `Unregister()` alone. Before the first `Register()` in a process, the wrapper intentionally does not call native `Unregister()`, because that call would create the delegate and could start monitoring.
+> [!IMPORTANT]
+> For a strict iOS opt-out, keep the app's location access revoked in Settings. Do not rely on `Unregister()` alone. After a registration, it requests removal of current regions but does not detach Klaviyo's Core Location delegate. If iOS restores Always authorization with full accuracy in the same process, Swift 5.6.0 can resume monitoring without a new `Register()` call or a saved app opt-in. The wrapper cannot prevent that restart through the native API.
+
+Before the first `Register()` in a process, the wrapper intentionally does not call native `Unregister()`, because that call would create the delegate and could start monitoring.
 
 ## iOS diagnostics only
 
