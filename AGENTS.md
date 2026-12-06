@@ -14,6 +14,7 @@
 - `UseKlaviyo()` also registers singleton `IKlaviyoPush` (the token known to the native SDK) and `IKlaviyoDeepLinks`. Typed `KlaviyoIosPush` and `KlaviyoAndroidPush` hooks integrate with host callbacks; the app owns permission prompts, APNs/FCM setup, and navigation.
 - `UseKlaviyo()` registers singleton `IKlaviyoInAppForms` without enabling forms. Configure it on the UI thread after initialization. The app supplies tokens from its authenticated backend and removes the provider before resetting a signed-in profile. The iOS framework must carry the SwiftPM forms resource bundle; Android packages the `forms` and `forms-core` AARs without binding their types.
 - `UseKlaviyo()` registers singleton `IKlaviyoGeofencing` without enabling monitoring. The app owns opt-in, precise background permission, early launch and logout. The iOS-only diagnostic SPI requires an active registration request; iOS native authorization changes can restart monitoring after unregister. Android packages `location` and `location-core` without binding their types and disables the boot receiver. See `docs/geofencing.md`.
+- Global exception handling and crash reporting are the host app's responsibility; the SDK contains and traces host callback exceptions instead of terminating the app. See `docs/host-app-responsibilities.md` for the pre-ship checklist.
 
 ## Interop contracts
 
