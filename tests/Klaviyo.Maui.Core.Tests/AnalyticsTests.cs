@@ -181,6 +181,62 @@ public class AnalyticsTests
         Assert.Equal(["initialize"], bridge.Operations);
     }
 
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(double.NegativeInfinity)]
+    public void NonFiniteEventValuesAreRejectedBeforeDispatch(double value)
+    {
+        var (client, bridge) = CreateClient();
+        Assert.Throws<ArgumentException>(() => client.TrackEvent(new KlaviyoEvent("Open") { Value = value }));
+        Assert.Equal(["initialize"], bridge.Operations);
+    }
+
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(double.NegativeInfinity)]
+    public void NonFiniteDoublePropertiesAreRejectedBeforeDispatch(double value)
+    {
+        var (client, bridge) = CreateClient();
+        Assert.Throws<ArgumentException>(() => client.TrackEvent(new KlaviyoEvent("Open")
+        {
+            Properties = new Dictionary<string, object?> { ["score"] = value }
+        }));
+        Assert.Equal(["initialize"], bridge.Operations);
+    }
+
+    [Theory]
+    [InlineData(float.NaN)]
+    [InlineData(float.PositiveInfinity)]
+    [InlineData(float.NegativeInfinity)]
+    public void NonFiniteFloatPropertiesAreRejectedBeforeDispatch(float value)
+    {
+        var (client, bridge) = CreateClient();
+        Assert.Throws<ArgumentException>(() => client.TrackEvent(new KlaviyoEvent("Open")
+        {
+            Properties = new Dictionary<string, object?> { ["score"] = value }
+        }));
+        Assert.Equal(["initialize"], bridge.Operations);
+    }
+
+    [Theory]
+    [InlineData(double.NaN, 13.4)]
+    [InlineData(13.4, double.NaN)]
+    [InlineData(double.PositiveInfinity, double.NegativeInfinity)]
+    public void NonFiniteProfileCoordinatesAreRejectedBeforeDispatch(double latitude, double longitude)
+    {
+        var (client, bridge) = CreateClient();
+        var profile = new KlaviyoProfile
+        {
+            Email = "safe@example.invalid",
+            Location = new() { Latitude = latitude, Longitude = longitude }
+        };
+        Assert.Throws<ArgumentException>(() => client.IdentifyProfile(profile));
+        Assert.Throws<ArgumentException>(() => client.UpdateProfile(profile));
+        Assert.Equal(["initialize"], bridge.Operations);
+    }
+
     private static (IKlaviyoClient, RecordingBridge) CreateClient()
     {
         var bridge = new RecordingBridge();

@@ -38,8 +38,8 @@ internal sealed class AnalyticsValueConverter : JsonConverter<object>
             case uint number: writer.WriteNumberValue(number); break;
             case long number: writer.WriteNumberValue(number); break;
             case ulong number when number <= long.MaxValue: writer.WriteNumberValue((long)number); break;
-            case float number: writer.WriteNumberValue(number); break;
-            case double number: writer.WriteNumberValue(number); break;
+            case float number when float.IsFinite(number): writer.WriteNumberValue(number); break;
+            case double number when double.IsFinite(number): writer.WriteNumberValue(number); break;
             case IReadOnlyDictionary<string, object?> map:
                 writer.WriteStartObject();
                 foreach (var (key, item) in map)

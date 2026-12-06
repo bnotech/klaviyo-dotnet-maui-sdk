@@ -18,8 +18,8 @@ internal sealed class KlaviyoGeofencing(IPlatformKlaviyoGeofencing bridge, Actio
         ensureInitialized();
         lock (gate)
         {
-            hasRequestedRegistration = true;
             bridge.Register();
+            hasRequestedRegistration = true;
             registrationRequested = true;
         }
     }

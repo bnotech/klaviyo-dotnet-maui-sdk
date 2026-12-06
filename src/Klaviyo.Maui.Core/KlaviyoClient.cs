@@ -77,6 +77,8 @@ internal sealed class KlaviyoClient(IPlatformKlaviyoBridge bridge) : IKlaviyoCli
         ArgumentNullException.ThrowIfNull(analyticsEvent);
         if (analyticsEvent.Properties?.Keys.Any(k => k is "$event_id" or "$value" or "$value_currency" or "_time") == true)
             throw new ArgumentException("Use the typed event fields instead of reserved native property keys.", nameof(analyticsEvent));
+        if (analyticsEvent.Value is { } value && !double.IsFinite(value))
+            throw new ArgumentException("Event values must be finite numbers.", nameof(analyticsEvent));
         Dispatch(() =>
         {
             EnsureSupportedProperties(analyticsEvent.Properties);
@@ -103,6 +105,10 @@ internal sealed class KlaviyoClient(IPlatformKlaviyoBridge bridge) : IKlaviyoCli
         foreach (var identifier in new[] { profile.Email, profile.PhoneNumber, profile.ExternalId })
             if (identifier is not null)
                 ArgumentException.ThrowIfNullOrWhiteSpace(identifier);
+        if (profile.Location is { } location &&
+            (location.Latitude is { } latitude && !double.IsFinite(latitude)
+                || location.Longitude is { } longitude && !double.IsFinite(longitude)))
+            throw new ArgumentException("Profile coordinates must be finite numbers.", nameof(profile));
         if (profile.Properties?.Keys.Any(k => k is
             "email" or "phone_number" or "external_id" or "anonymous_id" or "push_token" or
             "first_name" or "last_name" or "organization" or "title" or "image" or "address1" or "address2" or
@@ -128,15 +134,15 @@ internal sealed class KlaviyoClient(IPlatformKlaviyoBridge bridge) : IKlaviyoCli
             EnsureInitialized();
             operation();
         }
-        }
+    }
 
-        internal void EnsureInitializedForForms()
+    internal void EnsureInitializedForForms()
+    {
+        lock (gate)
         {
-            lock (gate)
-            {
-                if (initializedSiteId is null)
-                    throw new InvalidOperationException("Initialize Klaviyo before configuring In-App Forms.");
-            }
+            if (initializedSiteId is null)
+                throw new InvalidOperationException("Initialize Klaviyo before configuring In-App Forms.");
+        }
     }
 
     internal void EnsureInitializedForGeofencing()

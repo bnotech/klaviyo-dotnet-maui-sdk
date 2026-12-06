@@ -138,23 +138,31 @@ internal sealed class App(IKlaviyoClient client, IKlaviyoInAppForms forms, Sampl
         }, "Geofencing opt-in disabled.");
         permission.Clicked += async (_, _) =>
         {
-#if IOS
-            var (granted, error) = await UserNotifications.UNUserNotificationCenter.Current.RequestAuthorizationAsync(
-                UserNotifications.UNAuthorizationOptions.Alert | UserNotifications.UNAuthorizationOptions.Badge |
-                UserNotifications.UNAuthorizationOptions.Sound);
-            if (granted) UIKit.UIApplication.SharedApplication.RegisterForRemoteNotifications();
-            status.Text = error is not null ? "Notification permission request failed."
-                : granted ? "APNs registration requested." : "Notification permission not granted.";
-#elif ANDROID
-            var result = await Microsoft.Maui.ApplicationModel.Permissions
-                .RequestAsync<Microsoft.Maui.ApplicationModel.Permissions.PostNotifications>();
-            status.Text = $"Notification permission: {result}.";
-            if (Firebase.FirebaseApp.GetApps(global::Android.App.Application.Context).Count != 0)
+            try
             {
-                var task = Firebase.Messaging.FirebaseMessaging.Instance.GetToken();
-                task.AddOnSuccessListener(new FirebaseTokenListener());
-            }
+#if IOS
+                var (granted, error) = await UserNotifications.UNUserNotificationCenter.Current.RequestAuthorizationAsync(
+                    UserNotifications.UNAuthorizationOptions.Alert | UserNotifications.UNAuthorizationOptions.Badge |
+                    UserNotifications.UNAuthorizationOptions.Sound);
+                if (granted) UIKit.UIApplication.SharedApplication.RegisterForRemoteNotifications();
+                status.Text = error is not null ? "Notification permission request failed."
+                    : granted ? "APNs registration requested." : "Notification permission not granted.";
+#elif ANDROID
+                var result = await Microsoft.Maui.ApplicationModel.Permissions
+                    .RequestAsync<Microsoft.Maui.ApplicationModel.Permissions.PostNotifications>();
+                status.Text = $"Notification permission: {result}.";
+                if (Firebase.FirebaseApp.GetApps(global::Android.App.Application.Context).Count != 0)
+                {
+                    var task = Firebase.Messaging.FirebaseMessaging.Instance.GetToken();
+                    task.AddOnSuccessListener(new FirebaseTokenListener());
+                }
 #endif
+            }
+            catch (Exception error)
+            {
+                // Native exception messages may contain test account or profile data.
+                status.Text = $"Permission request failed ({error.GetType().Name}).";
+            }
         };
 
         initialize.Clicked += (_, _) => Run(() =>

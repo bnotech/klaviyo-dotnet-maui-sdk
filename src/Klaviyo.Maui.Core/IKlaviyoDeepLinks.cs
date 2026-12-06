@@ -1,3 +1,5 @@
+using System.Diagnostics;
+
 namespace Klaviyo.Maui;
 
 /// <summary>Receives native Klaviyo link destinations on the UI thread.</summary>
@@ -36,7 +38,17 @@ internal sealed class DeepLinkInbox
         draining = true;
         try
         {
-            while (handler is { } current && pending.TryDequeue(out var route)) current(route);
+            while (handler is { } current && pending.TryDequeue(out var route))
+            {
+                try
+                {
+                    current(route);
+                }
+                catch (Exception)
+                {
+                    Trace.TraceError("The Klaviyo deep link handler failed.");
+                }
+            }
         }
         finally { draining = false; }
     }
