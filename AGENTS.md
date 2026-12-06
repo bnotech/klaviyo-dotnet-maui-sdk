@@ -28,6 +28,7 @@
 
 - Run commands from the repo root. Use the SDK/workload set in `global.json` and MAUI packages in `Directory.Packages.props`. CI (`.github/workflows/build.yml`) uses macOS/Xcode 27.2 with `maui-ios`, and JDK 21 plus Android platform 36/build-tools 36.0.0 with `maui-android`.
 - Portable checks (no mobile workloads): `MSBuildEnableWorkloadResolver=false dotnet test tests/Klaviyo.Maui.Core.Tests -c Release`, `python3 -m unittest discover -s eng/tests`, and `python3 eng/verify-coverage.py`.
+- Release builds of `Klaviyo.Maui.Core` run the trim analyzer with `TrimmerSingleWarn=false` and treat IL2026, IL2046, and IL2075 as errors, keeping the no-reflection, source-generated JSON payload contract enforceable. Fix offending code at its root or annotate it deliberately; do not suppress these rules.
 - On macOS, `bash eng/test-swift-payload.sh` compiles and tests `AnalyticsPayload.swift` without building the MAUI app.
 - The iOS CI job also runs `bash eng/test-swift-notification.sh` to test the notification service extension's completion guard without APNs or signing.
 - Run `bash eng/verify-package.sh ios` or `bash eng/verify-package.sh android` for a Release smoke build. Each packs a fresh local feed and restores a copied sample outside the checkout with an isolated NuGet cache. For IDE debugging, open `consumer/Klaviyo.Maui.Sample.csproj` under the printed **Package smoke workspace** and set `KlaviyoTargetFramework` to `net10.0-ios` or `net10.0-android`. The checkout sample cannot restore from NuGet.org alone.

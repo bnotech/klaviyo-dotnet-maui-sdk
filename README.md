@@ -26,6 +26,8 @@ Use the MAUI SDK to identify profiles, update attributes, track custom events, a
 
 This package wraps [Klaviyo Swift 5.6.0](https://github.com/klaviyo/klaviyo-swift-sdk/tree/5.6.0) and [Klaviyo Android 4.6.0](https://github.com/klaviyo/klaviyo-android-sdk/tree/4.6.0). See the [native API inventory](docs/compatibility/klaviyo-5.6.0-android-4.6.0.json) for what the MAUI integration exposes and what has been verified.
 
+The library is trim-safe: payload serialization is source-generated and uses no reflection, and Release builds of the core library fail on trim analysis rules IL2026, IL2046, and IL2075.
+
 ## Requirements
 
 - A .NET MAUI 10 app targeting iOS 15+ or Android API 23+.
