@@ -54,6 +54,21 @@ public class GeofencingTests
     }
 
     [Fact]
+    public void FailedIosRegistrationDoesNotEnableNativeUnregistration()
+    {
+        var (client, geofencing, bridge) = Create(stopRequiresPriorRegistration: true);
+        client.Initialize("ABC123");
+        bridge.RegisterError = new IOException("Native registration failed.");
+        Assert.Throws<IOException>(geofencing.Register);
+        geofencing.Unregister();
+        Assert.Equal(["register"], bridge.Calls);
+        bridge.RegisterError = null;
+        geofencing.Register();
+        geofencing.Unregister();
+        Assert.Equal(["register", "register", "unregister"], bridge.Calls);
+    }
+
+    [Fact]
     public void DiagnosticsCannotDispatchBeforeOptInOrAfterUnregister()
     {
         var (client, geofencing, bridge) = Create();
