@@ -32,4 +32,19 @@ public sealed class DeepLinkTests
         inbox.SetHandler(_ => throw new InvalidOperationException("Invalid route"));
         inbox.Publish("/relative");
     }
+
+    [Fact]
+    public void ThrowingHostHandlerDoesNotStopLaterRoutes()
+    {
+        var inbox = new DeepLinkInbox();
+        var routes = new List<string>();
+        inbox.SetHandler(route =>
+        {
+            if (route.OriginalString.EndsWith("/bad")) throw new InvalidOperationException("Host route failed.");
+            routes.Add(route.OriginalString);
+        });
+        inbox.Publish("sample://product/bad");
+        inbox.Publish("sample://product/good");
+        Assert.Equal(["sample://product/good"], routes);
+    }
 }
