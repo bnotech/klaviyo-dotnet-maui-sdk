@@ -51,3 +51,13 @@ class CoverageTests(unittest.TestCase):
 
     def test_strict_gate_names_unverified_rows(self):
         self.assertTrue(any("push.notification-extension" in e for e in self.verify(self.rows, True)))
+
+    def test_notification_service_requires_implemented_receive_and_expiry(self):
+        for surface in ("KlaviyoExtensionSDK.handleNotificationServiceDidReceivedRequest(...)",
+                        "KlaviyoExtensionSDK.handleNotificationServiceExtensionTimeWillExpireRequest(...)"):
+            with self.subTest(surface=surface):
+                planned = [dict(row, status="planned") if row["nativeSurface"] == surface else row
+                           for row in self.rows]
+                self.assertTrue(any(surface in error for error in self.verify(planned)))
+                self.assertTrue(any(surface in error for error in self.verify(
+                    [row for row in self.rows if row["nativeSurface"] != surface])))

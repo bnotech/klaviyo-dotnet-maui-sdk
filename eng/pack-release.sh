@@ -16,7 +16,7 @@ fi
 feed="$(cd "$2" && pwd)"
 work="$(mktemp -d "${TMPDIR:-/tmp}/klaviyo-pack.XXXXXXXX")"
 
-for project in Klaviyo.Maui.Core Klaviyo.Maui.Binding.iOS Klaviyo.Maui.Binding.Android; do
+for project in Klaviyo.Maui.Core Klaviyo.Maui.Binding.iOS Klaviyo.Maui.Binding.Android Klaviyo.Maui.NotificationService.iOS; do
     dotnet pack "src/$project" -c Release -o "$feed" "-p:Version=$version"
 done
 

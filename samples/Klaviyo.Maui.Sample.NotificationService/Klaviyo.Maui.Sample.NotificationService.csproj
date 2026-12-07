@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-ios</TargetFramework>
+    <SupportedOSPlatformVersion>15.0</SupportedOSPlatformVersion>
+    <OutputType>Library</OutputType>
+    <IsAppExtension>true</IsAppExtension>
+    <IsPackable>false</IsPackable>
+    <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
+    <Nullable>enable</Nullable>
+    <ApplicationId>com.bnotech.klaviyo.sample.NotificationService</ApplicationId>
+    <ApplicationDisplayVersion>0.1.0</ApplicationDisplayVersion>
+    <ApplicationVersion>1</ApplicationVersion>
+    <TrimMode Condition="'$(Configuration)' == 'Release'">partial</TrimMode>
+    <Registrar Condition="'$(Configuration)' == 'Release'">static</Registrar>
+    <KlaviyoConsumerVersion Condition="'$(KlaviyoConsumerVersion)' == ''">0.1.0-alpha.1</KlaviyoConsumerVersion>
+    <CodesignProvision Condition="'$(KlaviyoExtensionCodesignProvision)' != ''">$(KlaviyoExtensionCodesignProvision)</CodesignProvision>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Klaviyo.Maui.NotificationService.iOS" Version="[$(KlaviyoConsumerVersion)]"
+                      PrivateAssets="all" Publish="true" />
+    <BundleResource Include="PrivacyInfo.xcprivacy" />
+    <LinkerArgument Include="-fapplication-extension" />
+  </ItemGroup>
+  <Import Project="KlaviyoAppGroup.targets" />
+</Project>

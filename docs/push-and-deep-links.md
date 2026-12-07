@@ -19,7 +19,7 @@ Enable the Push Notifications capability for the host bundle ID, sign with a pro
 | Foreground presentation | Host chooses presentation options; `IsKlaviyoNotification` identifies a Klaviyo notification. | The host delegate still owns its presentation policy. If no host delegate handles it, the native SDK provides its default foreground presentation. |
 | Silent or alert with `content-available` | Enable Background Modes → Remote notifications. Implement the app delegate's background fetch callback and complete with the host's result. | Same host callback is required. Automatic forwarding does not intercept it. |
 
-`GetCustomData(userInfo)` reads `key_value_pairs` for either visible or background payloads; do not log the payload or assume its presence proves origin. `SetBadgeCount` uses the native App Group badge store. `klaviyo_badge_autoclearing` controls the native auto-clear policy. Rich attachments, dynamic action registration, and campaign badge handling require the [separate notification service extension](../samples/iOSNotificationServiceExtension/README.md).
+`GetCustomData(userInfo)` reads `key_value_pairs` for either visible or background payloads; do not log the payload or assume its presence proves origin. `SetBadgeCount` uses the native App Group badge store. `klaviyo_badge_autoclearing` controls the native auto-clear policy. For rich attachments, dynamic actions, and campaign badges, add the opt-in [C# notification service extension](../samples/Klaviyo.Maui.Sample.NotificationService/README.md) or use the [Swift fallback](../samples/iOSNotificationServiceExtension/README.md). Neither is included in the default app.
 
 ### Android: choose one FCM service
 

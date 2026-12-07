@@ -19,10 +19,13 @@ python3 eng/verify-coverage.py
 bash eng/test-swift-payload.sh
 bash eng/test-swift-notification.sh
 bash eng/verify-package.sh ios
+bash eng/verify-package.sh ios-extension
 bash eng/verify-package.sh android
 ```
 
 The platform script packs the native binding, Core and MAUI packages into a **fresh local feed** and builds a copy of the consumer **outside the checkout** from only NuGet packages. Do not distribute or combine the single-platform facades these checks produce. Use the [release dry run](nuget-publishing.md) to build and verify the multi-target release facade and its exact-version dependencies.
+
+The `ios-extension` check also packs the optional extension-only binding and verifies the host-built `.appex` for the simulator. Keep the default `ios` check extension-free. The extension target uses only `KlaviyoSwiftExtension` and is compiled with `APPLICATION_EXTENSION_API_ONLY=YES`.
 
 For geofencing, check the iOS `KlaviyoLocation` product and diagnostic SPI, and the Android `location` and `location-core` runtime dependencies. The Android consumer check uses `apkanalyzer` to verify the final APK retains the native transition receiver and initializer without enabling boot restoration. See the [geofencing guide](../geofencing.md) for separate device and account verification.
 
@@ -31,7 +34,7 @@ Install the printed Release app on a disposable device/simulator and check cold 
 ## Upgrade one native platform at a time
 
 1. Compare the new tagged SDK source, release notes, setup guides, manifests and dependency graph against the pinned revision. Review deployment floors, permission and lifecycle changes, and redistribution terms.
-2. iOS: change the exact package revision in the Xcode project, resolve packages, and review `Package.resolved`. Check the generated Objective-C header, XCFramework slices and embedded resources. Android: change `klaviyo` in `native/android/gradle/libs.versions.toml`; inspect `:bridge:dependencies` for compile/runtime, the JitPack POMs, and the resolved NuGet graph. Keep one provider of each shared AndroidX/Kotlin artifact.
+2. iOS: change the exact package revision in both `KlaviyoInterop.xcodeproj` and `KlaviyoNotificationServiceInterop.xcodeproj`, resolve packages, and review both `Package.resolved` files. Check the generated Objective-C headers, XCFramework slices and embedded resources. Update the Swift fallback's documented pin. Android: change `klaviyo` in `native/android/gradle/libs.versions.toml`; inspect `:bridge:dependencies` for compile/runtime, the JitPack POMs, and the resolved NuGet graph. Keep one provider of each shared AndroidX/Kotlin artifact.
 3. Update the wrappers and bindings, inventory baseline and verifier together. Use `implemented` for mappings without full platform evidence; use `verified` only when the evidence covers the row's full behavior.
 4. Re-run the local feed and Release launch/interaction checks on both platforms. `python3 eng/verify-coverage.py --require-verified` is the future parity gate; it intentionally fails while features remain incomplete.
 

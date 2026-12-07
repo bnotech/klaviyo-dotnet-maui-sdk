@@ -1,0 +1,44 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 56;
+	objects = {
+		B00000000000000000000001 = {isa = PBXProject; buildConfigurationList = B00000000000000000000002; compatibilityVersion = "Xcode 14.0"; developmentRegion = en; knownRegions = (en, Base); mainGroup = B00000000000000000000003; packageReferences = (B0000000000000000000000C); productRefGroup = B00000000000000000000005; projectDirPath = ""; projectRoot = ""; targets = (B00000000000000000000004); };
+		B00000000000000000000002 = {isa = XCConfigurationList; buildConfigurations = (B00000000000000000000006); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		B00000000000000000000003 = {isa = PBXGroup; children = (B00000000000000000000008, B00000000000000000000005); sourceTree = "<group>"; };
+		B00000000000000000000004 = {isa = PBXNativeTarget; buildConfigurationList = B00000000000000000000007; buildPhases = (B00000000000000000000009, B0000000000000000000000A); buildRules = (); dependencies = (); name = KlaviyoNotificationServiceInterop; packageProductDependencies = (B0000000000000000000000D); productName = KlaviyoNotificationServiceInterop; productReference = B0000000000000000000000B; productType = "com.apple.product-type.framework"; };
+		B00000000000000000000005 = {isa = PBXGroup; children = (B0000000000000000000000B); name = Products; sourceTree = "<group>"; };
+		B00000000000000000000006 = {isa = XCBuildConfiguration; name = Release; buildSettings = {}; };
+		B00000000000000000000007 = {isa = XCConfigurationList; buildConfigurations = (B0000000000000000000000E); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		B00000000000000000000008 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KlaviyoNotificationServiceInterop/NotificationServiceBridge.swift; sourceTree = "<group>"; };
+		B00000000000000000000009 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (B0000000000000000000000F); runOnlyForDeploymentPostprocessing = 0; };
+		B0000000000000000000000A = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (B00000000000000000000010); runOnlyForDeploymentPostprocessing = 0; };
+		B0000000000000000000000B = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = KlaviyoNotificationServiceInterop.framework; sourceTree = BUILT_PRODUCTS_DIR; };
+		B0000000000000000000000C = {isa = XCRemoteSwiftPackageReference; repositoryURL = "https://github.com/klaviyo/klaviyo-swift-sdk"; requirement = {kind = exactVersion; version = 5.6.0; }; };
+		B0000000000000000000000D = {isa = XCSwiftPackageProductDependency; package = B0000000000000000000000C; productName = KlaviyoSwiftExtension; };
+		B0000000000000000000000E = {
+			isa = XCBuildConfiguration;
+			name = Release;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGNING_ALLOWED = NO;
+				DEFINES_MODULE = YES;
+				DYLIB_INSTALL_NAME_BASE = "@rpath";
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				MACH_O_TYPE = staticlib;
+				PRODUCT_BUNDLE_IDENTIFIER = com.bnotech.klaviyo.notification-service-interop;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = NO;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+		};
+		B0000000000000000000000F = {isa = PBXBuildFile; fileRef = B00000000000000000000008; };
+		B00000000000000000000010 = {isa = PBXBuildFile; productRef = B0000000000000000000000D; };
+	};
+	rootObject = B00000000000000000000001;
+}

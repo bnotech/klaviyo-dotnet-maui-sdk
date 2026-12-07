@@ -123,7 +123,7 @@ client.Subscribe(new KlaviyoSubscription(listId, new(Email: KlaviyoEmailConsent.
 
 ## Push Notifications
 
-The app owns permission prompts, APNs/FCM setup, and any host notification policy. Choose manual or automatic forwarding for each callback; do not use both for the same delivery. See [Push Notifications setup](docs/push-and-deep-links.md#push-notifications) for iOS and Android. Rich iOS push uses a [separate notification service extension](samples/iOSNotificationServiceExtension/README.md).
+The app owns permission prompts, APNs/FCM setup, and any host notification policy. Choose manual or automatic forwarding for each callback; do not use both for the same delivery. See [Push Notifications setup](docs/push-and-deep-links.md#push-notifications) for iOS and Android. For rich iOS push, add the opt-in [C# notification service extension](samples/Klaviyo.Maui.Sample.NotificationService/README.md). The [Swift template](samples/iOSNotificationServiceExtension/README.md) is an alternative.
 
 ## Deep Linking
 

@@ -15,6 +15,7 @@
     <ApplicationDisplayVersion>0.1.0</ApplicationDisplayVersion>
     <ApplicationVersion>1</ApplicationVersion>
     <TrimMode Condition="'$(Configuration)' == 'Release'">partial</TrimMode>
+    <CodesignProvision Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios' and '$(KlaviyoHostCodesignProvision)' != ''">$(KlaviyoHostCodesignProvision)</CodesignProvision>
   </PropertyGroup>
   <ItemGroup>
     <Using Include="Microsoft.Maui" />
@@ -23,4 +24,10 @@
     <PackageReference Include="Microsoft.Maui.Controls" />
     <PackageReference Include="Klaviyo.Maui" />
   </ItemGroup>
+  <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios' and '$(KlaviyoEnableNotificationServiceExtension)' == 'true'">
+    <ProjectReference Include="../Klaviyo.Maui.Sample.NotificationService/Klaviyo.Maui.Sample.NotificationService.csproj"
+                      IsAppExtension="true" />
+  </ItemGroup>
+  <Import Project="../Klaviyo.Maui.Sample.NotificationService/KlaviyoAppGroup.targets"
+          Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios' and '$(KlaviyoEnableNotificationServiceExtension)' == 'true'" />
 </Project>

@@ -1,5 +1,7 @@
 # Host-embedded iOS Notification Service Extension
 
+For a .NET-built extension project and no Swift edits, use the [C# notification service extension](../Klaviyo.Maui.Sample.NotificationService/README.md) instead. Do not embed both.
+
 This template is a **separate native extension target**, not a source file to compile into the MAUI app. Create a Notification Service Extension in Xcode and add `NotificationService.swift` and `CompleteNotificationOnce.swift` to that target. Add the package `https://github.com/klaviyo/klaviyo-swift-sdk` at **Exact Version 5.6.0**, selecting the `KlaviyoSwiftExtension` product for the extension only. Use the supplied `Info.plist` (`GENERATE_INFOPLIST_FILE=NO`) and `Extension.entitlements`, or merge their entries with the Xcode-generated files.
 
 1. Pick a child bundle identifier such as `com.example.app.NotificationService` and use the same Apple Developer team as the host. Set the extension marketing/build versions to match the host. Use an iOS deployment target compatible with the host.
