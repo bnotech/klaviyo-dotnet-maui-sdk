@@ -14,6 +14,7 @@
 - `UseKlaviyo()` also registers singleton `IKlaviyoPush` (the token known to the native SDK) and `IKlaviyoDeepLinks`. Typed `KlaviyoIosPush` and `KlaviyoAndroidPush` hooks integrate with host callbacks; the app owns permission prompts, APNs/FCM setup, and navigation.
 - `UseKlaviyo()` registers singleton `IKlaviyoInAppForms` without enabling forms. Configure it on the UI thread after initialization. The app supplies tokens from its authenticated backend and removes the provider before resetting a signed-in profile. The iOS framework must carry the SwiftPM forms resource bundle; Android packages the `forms` and `forms-core` AARs without binding their types.
 - `UseKlaviyo()` registers singleton `IKlaviyoGeofencing` without enabling monitoring. The app owns opt-in, precise background permission, early launch and logout. The iOS-only diagnostic SPI requires an active registration request; iOS native authorization changes can restart monitoring after unregister. Android packages `location` and `location-core` without binding their types and disables the boot receiver. See `docs/geofencing.md`.
+- Global exception handling and crash reporting are the host app's responsibility; the SDK contains and traces host callback exceptions instead of terminating the app. See `docs/host-app-responsibilities.md` for the pre-ship checklist.
 
 ## Interop contracts
 
@@ -28,6 +29,7 @@
 
 - Run commands from the repo root. Use the SDK/workload set in `global.json` and MAUI packages in `Directory.Packages.props`. CI (`.github/workflows/build.yml`) uses macOS/Xcode 27.2 with `maui-ios`, and JDK 21 plus Android platform 36/build-tools 36.0.0 with `maui-android`.
 - Portable checks (no mobile workloads): `MSBuildEnableWorkloadResolver=false dotnet test tests/Klaviyo.Maui.Core.Tests -c Release`, `python3 -m unittest discover -s eng/tests`, and `python3 eng/verify-coverage.py`.
+- Release builds of `Klaviyo.Maui.Core` run the trim analyzer with `TrimmerSingleWarn=false` and treat IL2026, IL2046, and IL2075 as errors, keeping the no-reflection, source-generated JSON payload contract enforceable. Fix offending code at its root or annotate it deliberately; do not suppress these rules.
 - On macOS, `bash eng/test-swift-payload.sh` compiles and tests `AnalyticsPayload.swift` without building the MAUI app.
 - The iOS CI job also runs `bash eng/test-swift-notification.sh` to test the notification service extension's completion guard without APNs or signing.
 - Run `bash eng/verify-package.sh ios` or `bash eng/verify-package.sh android` for a Release smoke build. Each packs a fresh local feed and restores a copied sample outside the checkout with an isolated NuGet cache. For IDE debugging, open `consumer/Klaviyo.Maui.Sample.csproj` under the printed **Package smoke workspace** and set `KlaviyoTargetFramework` to `net10.0-ios` or `net10.0-android`. The checkout sample cannot restore from NuGet.org alone.

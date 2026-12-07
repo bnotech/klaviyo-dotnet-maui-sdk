@@ -15,6 +15,7 @@ A .NET MAUI integration for the native Klaviyo iOS and Android SDKs.
 - [Deep Linking](#deep-linking)
 - [In-App Forms](#in-app-forms)
 - [Geofencing](#geofencing)
+- [Host App Responsibilities](#host-app-responsibilities)
 - [Sample App](#sample-app)
 - [Troubleshooting](#troubleshooting)
 - [Contributing](#contributing)
@@ -25,6 +26,8 @@ A .NET MAUI integration for the native Klaviyo iOS and Android SDKs.
 Use the MAUI SDK to identify profiles, update attributes, track custom events, and request list subscriptions. It also integrates push notifications, deep links, and opt-in In-App Forms and geofencing. The native SDKs own queueing, retries, and delivery; a call returning successfully does not confirm that Klaviyo received or accepted it.
 
 This package wraps [Klaviyo Swift 5.6.0](https://github.com/klaviyo/klaviyo-swift-sdk/tree/5.6.0) and [Klaviyo Android 4.6.0](https://github.com/klaviyo/klaviyo-android-sdk/tree/4.6.0). See the [native API inventory](docs/compatibility/klaviyo-5.6.0-android-4.6.0.json) for what the MAUI integration exposes and what has been verified.
+
+The library is trim-safe: payload serialization is source-generated and uses no reflection, and Release builds of the core library fail on trim analysis rules IL2026, IL2046, and IL2075.
 
 ## Requirements
 
@@ -134,6 +137,10 @@ Forms are opt-in. Configure `IKlaviyoInAppForms` on the UI thread after initiali
 
 Geofencing requires explicit app opt-in, precise background location access, and regions configured in Klaviyo. See the [Geofencing guide](docs/geofencing.md) for platform permissions, early launch, and the limitations of unregistering on iOS.
 
+## Host App Responsibilities
+
+The SDK contains exceptions from host callbacks but does not install global exception handlers or report crashes; call failures such as an `Initialize` bridge exception still propagate to the caller. Install process-level handlers and a crash reporter in your app, and work through the [pre-ship checklist](docs/host-app-responsibilities.md) before releasing.
+
 ## Sample App
 
 From the repository root, build a Release sample for your installed workload using a generated local NuGet feed:
@@ -156,6 +163,7 @@ A successful build checks package integration, not live delivery. To verify anal
 | An operation throws before reaching Klaviyo | Check that initialization succeeded and that required IDs, identifiers, and names are not blank. Check the platform-specific property restrictions above. |
 | A call returned but data is missing in Klaviyo | Check the Site ID, native logs, and the intended profile and account. A return is not a queue or delivery acknowledgement. |
 | Push, links, forms, or geofencing do not work on a device | Check the corresponding guide's prerequisites and verification steps; a package build does not verify permissions, provider configuration, OS associations, or live delivery. |
+| The app crashes and the report points at Klaviyo or a native callback | A crash is not always an unhandled exception the app owns: native faults or Swift traps can originate in the bridge or the upstream SDK. Symbolicate the managed and native frames and investigate the cause, and confirm the global handlers from [Host App Responsibilities](docs/host-app-responsibilities.md) are installed and the crash reporter is uploading. |
 
 ## Contributing
 
