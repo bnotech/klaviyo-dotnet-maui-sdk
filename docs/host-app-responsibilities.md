@@ -26,7 +26,7 @@ TaskScheduler.UnobservedTaskException += (_, e) =>
 
 These are a safety net, not a substitute for local error handling. In .NET 5+, an unobserved task exception no longer terminates the process, but without a handler the failure is lost silently. Platform notes:
 
-- **iOS**: An unhandled exception on the main thread terminates the app through UIKit's exception handler before managed reporting runs; report it from a crash reporter attached at the native level. Exceptions on non-UI threads are reported through `AppDomain.CurrentDomain.UnhandledException`.
+- **iOS**: A managed exception thrown on the main thread is intercepted at the managed/native boundary, raises `Runtime.MarshalManagedException`, and is converted to an Objective-C exception that the UIKit run loop logs and aborts over. Subscribe to `Runtime.MarshalManagedException` for managed telemetry of main-thread failures and attach a crash reporter at the native level for the resulting abort. An unhandled managed exception on a non-UI thread is reported through `AppDomain.CurrentDomain.UnhandledException`.
 - **Android**: An exception that escapes the top of a thread reaches the Android runtime's uncaught-exception handler and terminates the process. Install a `Thread.UncaughtExceptionHandler` that forwards to your crash reporter.
 
 ## Crash reporting
@@ -42,7 +42,7 @@ Host callbacks — deep link routes and In-App Forms lifecycle events — run on
 
 | # | Item |
 |---|---|
-| 1 | Global handlers installed and forwarded to the crash reporter: `AppDomain.CurrentDomain.UnhandledException`, `TaskScheduler.UnobservedTaskException`, and on Android a `Thread.UncaughtExceptionHandler`. |
+| 1 | Global handlers installed and forwarded to the crash reporter: `AppDomain.CurrentDomain.UnhandledException`, `TaskScheduler.UnobservedTaskException`, a `Thread.UncaughtExceptionHandler` on Android, and a `Runtime.MarshalManagedException` handler for main-thread managed exceptions on iOS. |
 | 2 | Crash reporter attached at app start with debug symbol upload (managed PDBs, iOS dSYM, Android R8 mapping, Android native symbols). |
 | 3 | `IKlaviyoDeepLinks` resolved early and `SetHandler` installed on the UI thread only when navigation is ready; the handler never blocks the UI thread. |
 | 4 | In-App Forms lifecycle handler removed when the observing page tears down. |
