@@ -1,6 +1,6 @@
 # Host App Responsibilities
 
-This SDK validates inputs before native dispatch, contains host-callback exceptions, and marshals every native callback to the UI thread. It does not install global exception handlers and does not report crashes: a crash in Klaviyo code is a crash in your app, so the app owns the process-level safety net.
+This SDK validates inputs before native dispatch, contains exceptions from host callbacks, and runs deep link routes and In-App Forms lifecycle events on the UI thread; the Forms token provider can run off the UI thread. It does not install global exception handlers and does not report crashes. Call failures such as an `Initialize` bridge exception still propagate to the caller, and whatever the cause, a crash in the process is reported by the app: the app owns the process-level safety net.
 
 ## What the SDK guarantees
 
@@ -32,19 +32,19 @@ These are a safety net, not a substitute for local error handling. In .NET 5+, a
 ## Crash reporting
 
 - Attach a crash reporter (for example, Sentry or Firebase Crashlytics) at app start, before the first Klaviyo call.
-- Upload debug symbols for symbolication: the dSYM of the iOS build artifact and the ProGuard/R8 mapping file of the Android build. Without them, crashes in trimmed or native code surface as unreadable addresses.
+- Upload the symbols the crash reporter needs to symbolicate every frame type: managed PDBs for .NET frames, the dSYM of the iOS build artifact, the ProGuard/R8 mapping file for Android Java/Kotlin frames, and the Android native symbols for native frames. The R8 mapping alone cannot symbolicate managed or native addresses. Without matching managed and native symbols, crashes in managed, trimmed, or native code surface as unreadable addresses.
 
 ## Main-thread hygiene
 
-Host callbacks — deep link routes and In-App Forms lifecycle events — run on the UI thread. Keep them fast: navigation and small UI updates; defer expensive work to the background. Register and unregister In-App Forms on the UI thread only.
+Host callbacks — deep link routes and In-App Forms lifecycle events — run on the UI thread. Keep them fast: navigation and small UI updates; defer expensive work to the background. Register and unregister In-App Forms on the UI thread only. The Forms token provider can run off the UI thread: fetch the token from your authenticated backend and honor the cancellation token, but do not access UI objects from it.
 
 ## Pre-ship checklist
 
 | # | Item |
 |---|---|
 | 1 | Global handlers installed and forwarded to the crash reporter: `AppDomain.CurrentDomain.UnhandledException`, `TaskScheduler.UnobservedTaskException`, and on Android a `Thread.UncaughtExceptionHandler`. |
-| 2 | Crash reporter attached at app start with debug symbol upload (iOS dSYM, Android R8 mapping). |
-| 3 | Deep link route handler installed on the UI thread before navigation is ready; the handler never blocks the UI thread. |
+| 2 | Crash reporter attached at app start with debug symbol upload (managed PDBs, iOS dSYM, Android R8 mapping, Android native symbols). |
+| 3 | `IKlaviyoDeepLinks` resolved early and `SetHandler` installed on the UI thread only when navigation is ready; the handler never blocks the UI thread. |
 | 4 | In-App Forms lifecycle handler removed when the observing page tears down. |
 | 5 | Push callbacks forward exactly once and complete iOS response handlers exactly once; push ownership (Manual/Automatic) matches the app's APNs/FCM setup. |
 | 6 | Release build verified on a device with a disposable Klaviyo test account. Permissions, OS link association, and live delivery are not covered by the package smoke build. |

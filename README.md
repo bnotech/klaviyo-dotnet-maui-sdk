@@ -139,7 +139,7 @@ Geofencing requires explicit app opt-in, precise background location access, and
 
 ## Host App Responsibilities
 
-The SDK contains its own failures but does not install global exception handlers or report crashes. Install process-level handlers and a crash reporter in your app, and work through the [pre-ship checklist](docs/host-app-responsibilities.md) before releasing.
+The SDK contains exceptions from host callbacks but does not install global exception handlers or report crashes; call failures such as an `Initialize` bridge exception still propagate to the caller. Install process-level handlers and a crash reporter in your app, and work through the [pre-ship checklist](docs/host-app-responsibilities.md) before releasing.
 
 ## Sample App
 
@@ -163,7 +163,7 @@ A successful build checks package integration, not live delivery. To verify anal
 | An operation throws before reaching Klaviyo | Check that initialization succeeded and that required IDs, identifiers, and names are not blank. Check the platform-specific property restrictions above. |
 | A call returned but data is missing in Klaviyo | Check the Site ID, native logs, and the intended profile and account. A return is not a queue or delivery acknowledgement. |
 | Push, links, forms, or geofencing do not work on a device | Check the corresponding guide's prerequisites and verification steps; a package build does not verify permissions, provider configuration, OS associations, or live delivery. |
-| The app crashes and the report points at Klaviyo or a native callback | The SDK contains host callback exceptions; a crash means an unhandled exception the app owns. Install the global handlers from [Host App Responsibilities](docs/host-app-responsibilities.md) and check the crash reporter. |
+| The app crashes and the report points at Klaviyo or a native callback | A crash is not always an unhandled exception the app owns: native faults or Swift traps can originate in the bridge or the upstream SDK. Symbolicate the managed and native frames and investigate the cause, and confirm the global handlers from [Host App Responsibilities](docs/host-app-responsibilities.md) are installed and the crash reporter is uploading. |
 
 ## Contributing
 
