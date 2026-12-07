@@ -37,6 +37,7 @@ jobs:
       - run: bash eng/test-swift-payload.sh
       - run: bash eng/test-swift-notification.sh
       - run: bash eng/verify-package.sh ios
+      - run: bash eng/verify-package.sh ios-extension
 
   android:
     runs-on: ubuntu-latest

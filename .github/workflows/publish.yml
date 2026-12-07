@@ -48,12 +48,13 @@ jobs:
       - run: xcodebuild -version && dotnet workload install maui-ios maui-android
       - run: dotnet test tests/Klaviyo.Maui.Core.Tests -c Release
       - run: bash eng/test-swift-payload.sh
-      - name: Pack and verify both Release consumers against the same feed
+      - name: Pack and verify Release consumers against the same feed
         env:
           RELEASE_TAG: ${{ github.ref_name }}
         run: |
           bash eng/pack-release.sh "$RELEASE_TAG" "$RUNNER_TEMP/klaviyo-feed"
           bash eng/verify-package.sh ios "$RUNNER_TEMP/klaviyo-feed" "$RELEASE_TAG"
+          KLAVIYO_IOS_RID=ios-arm64 bash eng/verify-package.sh ios-extension "$RUNNER_TEMP/klaviyo-feed" "$RELEASE_TAG"
           bash eng/verify-package.sh android "$RUNNER_TEMP/klaviyo-feed" "$RELEASE_TAG"
       - uses: actions/upload-artifact@v4
         id: artifact
@@ -91,7 +92,7 @@ jobs:
           config="$RUNNER_TEMP/klaviyo-publish.NuGet.Config"
           printf '<configuration><packageSources><add key="github" value="%s" /></packageSources></configuration>\n' "$source" > "$config"
           export NuGetPackageSourceCredentials_github="Username=$PACKAGE_ACTOR;Password=$GH_PACKAGES_TOKEN;ValidAuthenticationTypes=Basic"
-          for id in Klaviyo.Maui.Core Klaviyo.Maui.Binding.iOS Klaviyo.Maui.Binding.Android Klaviyo.Maui; do
+          for id in Klaviyo.Maui.Core Klaviyo.Maui.Binding.iOS Klaviyo.Maui.Binding.Android Klaviyo.Maui.NotificationService.iOS Klaviyo.Maui; do
             bash eng/push-release-package.sh "feed/$id.$PACKAGE_VERSION.nupkg" "$id" \
               "$PACKAGE_VERSION" "$config" "$RUNNER_TEMP/existing-packages"
           done

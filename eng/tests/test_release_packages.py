@@ -1,4 +1,9 @@
+import base64
+import hashlib
+import io
+import json
 import os
+import plistlib
 import re
 import subprocess
 import tempfile
@@ -8,6 +13,7 @@ from pathlib import Path
 
 ENG = Path(__file__).resolve().parents[1]
 PUBLISH_WORKFLOW = ENG.parent / ".github" / "workflows" / "publish.yml"
+EXTENSION = "Klaviyo.Maui.NotificationService.iOS"
 
 
 class ReleaseTests(unittest.TestCase):
@@ -68,8 +74,13 @@ class ReleaseTests(unittest.TestCase):
             feed = Path(directory)
             for package in ("Core", "Binding.iOS", "Binding.Android"):
                 self.write_package(feed, f"Klaviyo.Maui.{package}", version)
-            for mistake in (None, "range", "binding", "missing-tfm", "version", "extra"):
+            for mistake in (None, "range", "binding", "missing-tfm", "version", "extra", "facade-extension",
+                            "missing-extension", "extension-version", "extension-tfm",
+                            "extension-managed", "extension-native", "extension-host-dependency"):
                 with self.subTest(mistake=mistake):
+                    extension = None
+                    if mistake != "missing-extension":
+                        extension = self.write_extension_package(feed, version, mistake)
                     groups = []
                     libs = []
                     for tfm, binding in (("net10.0-ios27.2", "iOS"), ("net10.0-android36.0", "Android")):
@@ -78,9 +89,12 @@ class ReleaseTests(unittest.TestCase):
                         libs.append(f"lib/{tfm}/Klaviyo.Maui.dll")
                         actual_binding = "Android" if mistake == "binding" else binding
                         dependency_version = version if mistake == "range" else f"[{version}]"
+                        extension_dependency = (f'<dependency id="{EXTENSION}" version="[{version}]" />'
+                                                if mistake == "facade-extension" else "")
                         groups.append(f"""<group targetFramework="{tfm}">
                           <dependency id="Klaviyo.Maui.Core" version="{dependency_version}" />
                           <dependency id="Klaviyo.Maui.Binding.{actual_binding}" version="[{version}]" />
+                          {extension_dependency}
                         </group>""")
                     facade = self.write_package(
                         feed, "Klaviyo.Maui", "0.3.0" if mistake == "version" else version,
@@ -93,8 +107,67 @@ class ReleaseTests(unittest.TestCase):
                     else:
                         self.assertNotEqual(result.returncode, 0)
                     facade.unlink()
+                    if extension:
+                        extension.unlink()
                     if extra:
                         extra.unlink()
+
+    def test_extension_consumer_requires_exact_staged_package_without_source_projects(self):
+        version = "0.2.0-pre001"
+        with tempfile.TemporaryDirectory() as directory:
+            feed = Path(directory)
+            package = self.write_extension_package(feed, version, None)
+            assets = feed / "project.assets.json"
+            digest = base64.b64encode(hashlib.sha512(package.read_bytes()).digest()).decode()
+            for mistake in (None, "hash", "project", "range", "host"):
+                with self.subTest(mistake=mistake):
+                    libraries = {f"{EXTENSION}/{version}": {
+                        "type": "package", "sha512": "wrong" if mistake == "hash" else digest,
+                    }}
+                    if mistake == "project":
+                        libraries["Some.Project/1.0.0"] = {"type": "project"}
+                    if mistake == "host":
+                        libraries[f"Klaviyo.Maui/{version}"] = {"type": "package"}
+                    assets.write_text(json.dumps({
+                        "libraries": libraries,
+                        "project": {"frameworks": {"net10.0-ios26.0": {"dependencies": {
+                            EXTENSION: {"version": f"[{version}, )" if mistake == "range"
+                                        else f"[{version}, {version}]"},
+                        }}}},
+                    }))
+                    result = self.run_release("extension-consumer", str(assets), directory, version)
+                    self.assertEqual(result.returncode == 0, mistake is None, result.stderr)
+
+    @classmethod
+    def write_extension_package(cls, feed, version, mistake):
+        native_name = "KlaviyoNotificationServiceInterop"
+        framework = f"{native_name}.framework"
+        root = f"{native_name}iOS.xcframework"
+        tfm = "net10.0-android36.0" if mistake == "extension-tfm" else "net10.0-ios27.2"
+        group = (f'<dependency id="Klaviyo.Maui.Binding.iOS" version="[{version}]" />'
+                 if mistake == "extension-host-dependency" else "")
+        managed = f"lib/{tfm}/{EXTENSION}.dll"
+        package = cls.write_package(
+            feed, EXTENSION, "0.3.0" if mistake == "extension-version" else version,
+            f'<dependencies><group targetFramework="{tfm}">{group}</group></dependencies>',
+            () if mistake == "extension-managed" else (managed,),
+        )
+        native = io.BytesIO()
+        libraries = [
+            {"LibraryIdentifier": "ios-arm64", "LibraryPath": framework,
+             "SupportedArchitectures": ["arm64"], "SupportedPlatform": "ios"},
+            {"LibraryIdentifier": "ios-arm64_x86_64-simulator", "LibraryPath": framework,
+             "SupportedArchitectures": ["arm64", "x86_64"], "SupportedPlatform": "ios",
+             "SupportedPlatformVariant": "simulator"},
+        ]
+        with zipfile.ZipFile(native, "w") as archive:
+            archive.writestr(f"{root}/Info.plist", plistlib.dumps({"AvailableLibraries": libraries}))
+            for library in libraries:
+                archive.writestr(f"{root}/{library['LibraryIdentifier']}/{framework}/{native_name}", b"fixture")
+        if mistake != "extension-native":
+            with zipfile.ZipFile(package, "a") as archive:
+                archive.writestr(f"lib/{tfm}/{EXTENSION}.resources.zip", native.getvalue())
+        return package
 
     def test_retry_ignores_only_byte_identical_packages(self):
         with tempfile.TemporaryDirectory() as directory:

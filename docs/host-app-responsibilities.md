@@ -48,5 +48,6 @@ Host callbacks — deep link routes and In-App Forms lifecycle events — run on
 | 4 | In-App Forms lifecycle handler removed when the observing page tears down. |
 | 5 | Push callbacks forward exactly once and complete iOS response handlers exactly once; push ownership (Manual/Automatic) matches the app's APNs/FCM setup. |
 | 6 | Release build verified on a device with a disposable Klaviyo test account. Permissions, OS link association, and live delivery are not covered by the package smoke build. |
+| 7 | If iOS rich push is enabled, verify the signed app contains the [notification service extension](../samples/Klaviyo.Maui.Sample.NotificationService/README.md), that both profiles and entitlements share the App Group, and that a real APNs alert preserves text and badge when media fails. |
 
 See [Push Notifications](push-and-deep-links.md), [In-App Forms](in-app-forms.md), and the [Sample App](../README.md#sample-app) for the wiring these items assume.

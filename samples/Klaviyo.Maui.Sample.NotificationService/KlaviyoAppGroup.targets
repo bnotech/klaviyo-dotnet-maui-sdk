@@ -1,0 +1,24 @@
+<Project>
+  <PropertyGroup>
+    <KlaviyoAppGroup Condition="'$(KlaviyoAppGroup)' == ''">group.com.bnotech.klaviyo.sample</KlaviyoAppGroup>
+    <CodesignRequireProvisioningProfile Condition="$(RuntimeIdentifier.StartsWith('iossimulator-'))">false</CodesignRequireProvisioningProfile>
+    <CollectAppManifestsDependsOn>$(CollectAppManifestsDependsOn);WriteKlaviyoAppGroupManifest</CollectAppManifestsDependsOn>
+  </PropertyGroup>
+  <ItemGroup>
+    <CustomEntitlements Include="com.apple.security.application-groups" Type="StringArray" Value="$(KlaviyoAppGroup)" />
+  </ItemGroup>
+  <Target Name="WriteKlaviyoAppGroupManifest">
+    <Error Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch('$(KlaviyoAppGroup)', '^group\.[A-Za-z0-9.-]+$'))"
+           Text="KlaviyoAppGroup must be an Apple App Group identifier (group.example.app)." />
+    <PropertyGroup>
+      <_KlaviyoAppGroupManifest>$(IntermediateOutputPath)KlaviyoAppGroup.plist</_KlaviyoAppGroupManifest>
+    </PropertyGroup>
+    <MakeDir Directories="$(IntermediateOutputPath)" />
+    <WriteLinesToFile File="$(_KlaviyoAppGroupManifest)" Overwrite="true" WriteOnlyWhenDifferent="true"
+                      Lines="&lt;plist version=&quot;1.0&quot;&gt;&lt;dict&gt;&lt;key&gt;klaviyo_app_group&lt;/key&gt;&lt;string&gt;$(KlaviyoAppGroup)&lt;/string&gt;&lt;/dict&gt;&lt;/plist&gt;" />
+    <ItemGroup>
+      <PartialAppManifest Include="$(_KlaviyoAppGroupManifest)" />
+      <FileWrites Include="$(_KlaviyoAppGroupManifest)" />
+    </ItemGroup>
+  </Target>
+</Project>

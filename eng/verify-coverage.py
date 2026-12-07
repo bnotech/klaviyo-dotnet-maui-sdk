@@ -37,6 +37,11 @@ GEOFENCING_APIS = {
     ("android", "location", "registerGeofencing()"),
     ("android", "location", "unregisterGeofencing()"),
 }
+NOTIFICATION_SERVICE_APIS = {
+    ("ios", "KlaviyoSwiftExtension", f"KlaviyoExtensionSDK.{method}(...)")
+    for method in ("handleNotificationServiceDidReceivedRequest",
+                   "handleNotificationServiceExtensionTimeWillExpireRequest")
+}
 FIELDS = {"platform", "version", "module", "upstreamRef", "nativeSurface", "kind",
           "status", "mauiSurface", "evidence"}
 
@@ -48,7 +53,7 @@ def nonblank(value):
 def verify(rows: list[dict], require_verified: bool = False) -> list[str]:
     if not isinstance(rows, list):
         return ["inventory must be an array"]
-    errors, seen, modules, host_paths, apis = [], set(), set(), set(), set()
+    errors, seen, modules, host_paths, apis, implemented_apis = [], set(), set(), set(), set(), set()
     for i, row in enumerate(rows, 1):
         if not isinstance(row, dict) or not FIELDS <= row.keys():
             errors.append(f"row {i}: missing fields")
@@ -75,6 +80,8 @@ def verify(rows: list[dict], require_verified: bool = False) -> list[str]:
         else:
             apis.add(key)
         status = row["status"]
+        if row["kind"] == "api" and status in ("implemented", "verified"):
+            implemented_apis.add(key)
         evidence = row["evidence"]
         if not isinstance(evidence, list) or not all(map(nonblank, evidence)):
             errors.append(f"{name}: invalid evidence")
@@ -92,6 +99,8 @@ def verify(rows: list[dict], require_verified: bool = False) -> list[str]:
         errors.append(f"{'/'.join(key)}: missing host setup")
     for key in sorted(GEOFENCING_APIS - apis):
         errors.append(f"{'/'.join(key)}: missing API")
+    for key in sorted(NOTIFICATION_SERVICE_APIS - implemented_apis):
+        errors.append(f"{'/'.join(key)}: required notification service API is missing or not implemented")
     return errors
 
 

@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-ios</TargetFramework>
+    <SupportedOSPlatformVersion>15.0</SupportedOSPlatformVersion>
+    <IsBindingProject>true</IsBindingProject>
+    <IsTrimmable>true</IsTrimmable>
+    <Description>Opt-in Klaviyo rich push notification service for .NET iOS app extensions.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="ApiDefinition.cs" />
+    <ObjcBindingApiDefinition Include="ApiDefinition.cs" />
+    <XcodeProject Include="../../native/ios/KlaviyoNotificationServiceInterop.xcodeproj"
+                  SchemeName="KlaviyoNotificationServiceInterop" />
+  </ItemGroup>
+  <Target Name="TrackKlaviyoNotificationServiceXcodeConfiguration" AfterTargets="_GetBuildXcodeProjectsInputs">
+    <ItemGroup>
+      <_XcbInputs Include="../../native/ios/KlaviyoNotificationServiceInterop.xcodeproj/xcshareddata/xcschemes/KlaviyoNotificationServiceInterop.xcscheme;
+                           ../../native/ios/KlaviyoNotificationServiceInterop.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved" />
+    </ItemGroup>
+  </Target>
+</Project>
